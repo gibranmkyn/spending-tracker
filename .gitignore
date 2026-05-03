@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.pyc
+output/
+.env
+
+# Personal financial data — only the synthetic sample dataset is checked in.
+# Everything else under data/ stays local. Bank PDFs, marketplace JSONs, the
+# SQLite DB, and any manual_transactions.json never leave your machine.
+data/*
+!data/sample/
+!data/sample/**
+
+# Belt-and-braces: even outside data/, never commit a real statement PDF or
+# the SQLite database files that the webapp creates.
+*.pdf
+*.db
+*.db-shm
+*.db-wal

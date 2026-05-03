@@ -1,0 +1,31 @@
+{# AI-suggested rule toast. Rendered as an HTMX out-of-band swap into
+   #ai-suggestion-toast. Apply writes the rule to categories.yaml and triggers
+   a full page refresh (recategorization affects many rows). Skip clears the
+   toast without touching anything. #}
+<div id="ai-suggestion-toast" hx-swap-oob="true">
+  <div class="ai-toast" role="status">
+    <div class="ai-toast__label">Suggested rule</div>
+    <div class="ai-toast__rule">
+      <code>{{ suggestion.pattern }}</code> → {{ suggestion.category }}
+    </div>
+    {% if suggestion.match_count > 0 %}
+    <div class="ai-toast__why">Would also categorize {{ suggestion.match_count }} other uncategorized row{{ '' if suggestion.match_count == 1 else 's' }}.</div>
+    {% else %}
+    <div class="ai-toast__why">No other uncategorized rows match — this rule will help future statements.</div>
+    {% endif %}
+    {% if suggestion.reasoning %}
+    <div class="ai-toast__why">{{ suggestion.reasoning }}</div>
+    {% endif %}
+    <div class="ai-toast__actions">
+      <button type="button"
+              class="ai-toast__btn ai-toast__btn--primary"
+              hx-post="/rules/apply/{{ suggestion.id }}"
+              hx-swap="none">Apply</button>
+      <button type="button"
+              class="ai-toast__btn"
+              hx-post="/rules/dismiss/{{ suggestion.id }}"
+              hx-target="#ai-suggestion-toast"
+              hx-swap="outerHTML">Skip</button>
+    </div>
+  </div>
+</div>

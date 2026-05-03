@@ -1,0 +1,93 @@
+{# Preview fragment returned after /ingest/upload — swapped into #preview. #}
+
+{% if error %}
+<div class="preview__error">
+  <strong>Parse error</strong><br>
+  {{ error }}
+</div>
+
+{% elif already_imported %}
+<div class="preview__already">
+  <strong>Already imported</strong>
+  <span>{{ file_name }} was imported on {{ already_imported_on[:10] }}. Upload a different file or proceed to the report.</span>
+</div>
+
+{% else %}
+<h2 class="preview__title">Preview — {{ file_name }}</h2>
+
+<div class="preview__stats">
+  <div class="stat">
+    <div class="stat__label">Rows to add</div>
+    <div class="stat__value">{{ rows_count }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat__label">Total spend</div>
+    <div class="stat__value">{{ total_idr | idr }}</div>
+  </div>
+  {% if uncat_count > 0 %}
+  <div class="stat stat--warn">
+    <div class="stat__label">Uncategorized</div>
+    <div class="stat__value">{{ uncat_count }}</div>
+  </div>
+  {% endif %}
+  {% if replace_count > 0 %}
+  <div class="stat stat--ok">
+    <div class="stat__label">CC rows replaced</div>
+    <div class="stat__value">{{ replace_count }}</div>
+  </div>
+  {% endif %}
+  {% if dropped_count > 0 %}
+  <div class="stat">
+    <div class="stat__label">Not on CC (skipped)</div>
+    <div class="stat__value">{{ dropped_count }}</div>
+  </div>
+  {% endif %}
+</div>
+
+<div class="preview__table-wrap">
+  {% if rows_count > preview_limit %}
+  <p>Showing first {{ preview_limit }} of {{ rows_count }} rows.</p>
+  {% endif %}
+  <table class="preview__tbl">
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Description</th>
+        <th>Category</th>
+        <th>Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in preview_rows %}
+      <tr {% if r.category == '❓ uncategorized' %}class="uncat"{% endif %}>
+        <td style="white-space:nowrap">{{ r.date }}</td>
+        <td class="desc">{{ r.description[:80] }}</td>
+        <td class="cat">{{ r.category }}</td>
+        <td class="amt">{{ r.amount_idr | idr }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if proposed_matches %}
+<div id="match-list">
+  {% include "partials/match_list.html.j2" %}
+</div>
+{% endif %}
+
+<div class="preview__actions">
+  <button class="btn-commit"
+          hx-post="/ingest/commit"
+          hx-target="#preview"
+          hx-swap="innerHTML">
+    Commit — add {{ rows_count }} row{{ 's' if rows_count != 1 else '' }}{% if proposed_matches %}, replace {{ proposed_matches|length }} CC row{{ 's' if proposed_matches|length != 1 else '' }}{% endif %}
+  </button>
+  <button class="btn-cancel"
+          hx-post="/ingest/cancel"
+          hx-target="#preview"
+          hx-swap="innerHTML">
+    Cancel
+  </button>
+</div>
+{% endif %}

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Install familyfinancials bookmarklets</title>
+<style>
+  body { font: 16px/1.5 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; color: #222; }
+  h1 { font-size: 22px; margin-bottom: 8px; }
+  ol li, ul li { margin: 12px 0; }
+  a.bm {
+    display: inline-block; padding: 10px 16px; background: #ffd83d; color: #222;
+    border-radius: 6px; font-weight: 600; text-decoration: none;
+    border: 1px solid #c9a700;
+  }
+  .hint { color: #888; margin-left: 8px; font-size: 14px; }
+  code { background: #f3f3f3; padding: 1px 6px; border-radius: 3px; }
+  .step { background: #f7f7f7; padding: 12px 16px; border-radius: 6px; margin: 12px 0; }
+</style>
+</head>
+<body>
+<h1>familyfinancials bookmarklets</h1>
+<p>One-click order export from Shopee + Tokopedia, runs in your normal Chrome.</p>
+
+<h2>Install</h2>
+<ol>
+  <li>Make sure your bookmark bar is visible (<code>⌘⇧B</code> in Chrome).</li>
+  <li>Drag each yellow button below to the bookmark bar:
+    <ul>
+        <li>
+          <a class="bm" href="javascript:void(function(){/**%0A%20*%20Shopee%20orders%20%E2%86%92%20JSON%20download.%0A%20*%20Run%20on%20https://shopee.co.id/user/purchase/%20while%20logged%20in.%0A%20*%20Output%20filename:%20shopee_orders.json%0A%20*%0A%20*%20To%20install%20as%20a%20bookmarklet:%0A%20*%20%20%201.%20Open%20bookmarklets/install.html%20in%20your%20browser.%0A%20*%20%20%202.%20Drag%20the%20%22%F0%9F%93%A6%20Shopee%20%E2%86%92%20JSON%22%20link%20to%20your%20bookmark%20bar.%0A%20*%20%20%203.%20Visit%20shopee.co.id/user/purchase/%20and%20click%20the%20bookmark.%0A%20*/%0A(async%20()%20=>%20{%0A%20%20const%20CUTOFF%20=%20'2025-09-01';%0A%20%20const%20cutoffTs%20=%20new%20Date(CUTOFF).getTime()%20/%201000;%0A%0A%20%20const%20orders%20=%20[];%0A%20%20let%20offset%20=%200,%20pages%20=%200;%0A%20%20while%20(pages%20<%2080)%20{%0A%20%20%20%20const%20r%20=%20await%20fetch(%0A%20%20%20%20%20%20`/api/v4/order/get_all_order_and_checkout_list?_oft=0&limit=20&offset=${offset}`,%0A%20%20%20%20%20%20{%20credentials:%20'include'%20}%0A%20%20%20%20);%0A%20%20%20%20const%20j%20=%20await%20r.json();%0A%20%20%20%20if%20(j.error)%20{%0A%20%20%20%20%20%20alert(`Shopee%20API%20error%20${j.error}:%20${j.error_msg%20||%20'unknown'}`);%0A%20%20%20%20%20%20return;%0A%20%20%20%20}%0A%20%20%20%20const%20arr%20=%20j.new_data?.order_or_checkout_data%20||%20[];%0A%20%20%20%20if%20(!arr.length)%20break;%0A%20%20%20%20let%20oldest%20=%20Infinity;%0A%20%20%20%20for%20(const%20it%20of%20arr)%20{%0A%20%20%20%20%20%20const%20d%20=%20it.order_list_detail;%0A%20%20%20%20%20%20const%20info%20=%20d.info_card%20||%20{};%0A%20%20%20%20%20%20const%20ship%20=%20d.shipping?.tracking_info?.ctime%20||%200;%0A%20%20%20%20%20%20const%20status%20=%20d.status?.status_label?.text%20||%20'';%0A%20%20%20%20%20%20const%20items%20=%20[];%0A%20%20%20%20%20%20const%20groups%20=%20info.product_info?.item_groups%0A%20%20%20%20%20%20%20%20||%20info.order_list_cards?.flatMap(c%20=>%20c.parcel_cards?.flatMap(p%20=>%20p.product_info?.item_groups%20||%20[])%20||%20[]);%0A%20%20%20%20%20%20for%20(const%20g%20of%20groups%20||%20[])%20{%0A%20%20%20%20%20%20%20%20for%20(const%20x%20of%20g.items%20||%20[])%20{%0A%20%20%20%20%20%20%20%20%20%20items.push({%0A%20%20%20%20%20%20%20%20%20%20%20%20name:%20x.name,%0A%20%20%20%20%20%20%20%20%20%20%20%20variation:%20x.model_name%20||%20'',%0A%20%20%20%20%20%20%20%20%20%20%20%20qty:%20x.amount,%0A%20%20%20%20%20%20%20%20%20%20%20%20price:%20(x.order_price%20||%20x.item_price)%20/%20100000,%0A%20%20%20%20%20%20%20%20%20%20});%0A%20%20%20%20%20%20%20%20}%0A%20%20%20%20%20%20}%0A%20%20%20%20%20%20orders.push({%0A%20%20%20%20%20%20%20%20order_id:%20String(info.order_id),%0A%20%20%20%20%20%20%20%20shop:%20info.order_list_cards?.[0]?.shop_info?.shop_name%20||%20'',%0A%20%20%20%20%20%20%20%20items,%0A%20%20%20%20%20%20%20%20subtotal:%20(info.subtotal%20||%200)%20/%20100000,%0A%20%20%20%20%20%20%20%20total:%20(info.final_total%20||%200)%20/%20100000,%0A%20%20%20%20%20%20%20%20status,%0A%20%20%20%20%20%20%20%20ship_date:%20ship%20?%20new%20Date(ship%20*%201000).toISOString().slice(0,%2010)%20:%20null,%0A%20%20%20%20%20%20%20%20ship_ts:%20ship,%0A%20%20%20%20%20%20});%0A%20%20%20%20%20%20if%20(ship%20&&%20ship%20<%20oldest)%20oldest%20=%20ship;%0A%20%20%20%20}%0A%20%20%20%20pages++;%0A%20%20%20%20offset%20=%20j.new_data?.next_offset%20??%20offset%20+%20arr.length;%0A%20%20%20%20if%20(oldest%20!==%20Infinity%20&&%20oldest%20<%20cutoffTs)%20break;%0A%20%20%20%20if%20(!j.new_data?.next_offset%20||%20arr.length%20<%2020)%20break;%0A%20%20%20%20await%20new%20Promise(r%20=>%20setTimeout(r,%20200));%0A%20%20}%0A%0A%20%20const%20payload%20=%20{%0A%20%20%20%20scraped_at:%20new%20Date().toISOString(),%0A%20%20%20%20source:%20'shopee',%0A%20%20%20%20count:%20orders.length,%0A%20%20%20%20orders,%0A%20%20};%0A%20%20const%20filename%20=%20'shopee_orders.json';%0A%20%20const%20blob%20=%20new%20Blob([JSON.stringify(payload,%20null,%202)],%20{%20type:%20'application/json'%20});%0A%20%20const%20a%20=%20document.createElement('a');%0A%20%20a.href%20=%20URL.createObjectURL(blob);%0A%20%20a.download%20=%20filename;%0A%20%20document.body.appendChild(a);%0A%20%20a.click();%0A%20%20a.remove();%0A%20%20alert(`%E2%9C%93%20Downloaded%20${filename}%20(${orders.length}%20orders).%5CnMove%20it%20to%20data/marketplace/%20in%20the%20project.`);%0A})();%0A})()">📦 Shopee → JSON</a>
+          <span class="hint">drag to your bookmark bar</span>
+        </li>
+        <li>
+          <a class="bm" href="javascript:void(function(){/**%0A%20*%20Tokopedia%20orders%20%E2%86%92%20JSON%20download.%0A%20*%20Run%20on%20https://www.tokopedia.com/order-list%20while%20logged%20in.%0A%20*%20Output%20filename:%20tokopedia_orders.json%0A%20*%0A%20*%20Uses%20the%20page's%20own%20GraphQL%20fetch%20context,%20so%20all%20CSRF/akamai/anti-bot%0A%20*%20tokens%20are%20valid.%0A%20*/%0A(async%20()%20=>%20{%0A%20%20const%20CUTOFF%20=%20'2025-09-01';%0A%20%20const%20cutoffMs%20=%20new%20Date(CUTOFF).getTime();%0A%0A%20%20const%20QUERY%20=%20%22query%20GetOrderHistory($Page:%20Int!,%20$Limit:%20Int!)%20{%5Cn%22%20+%0A%20%20%20%20%22%20%20uohOrders(input:%20{UUID:%20%5C%22%5C%22,%20VerticalID:%20%5C%22%5C%22,%20VerticalCategory:%20%5C%22%5C%22,%20Status:%20%5C%22%5C%22,%20%22%20+%0A%20%20%20%20%22SearchableText:%20%5C%22%5C%22,%20CreateTime:%20%5C%22%5C%22,%20CreateTimeStart:%20%5C%22%5C%22,%20CreateTimeEnd:%20%5C%22%5C%22,%20%22%20+%0A%20%20%20%20%22Page:%20$Page,%20Limit:%20$Limit,%20SortBy:%20%5C%22%5C%22,%20IsSortAsc:%20false})%20{%5Cn%22%20+%0A%20%20%20%20%22%20%20%20%20orders%20{%5Cn%22%20+%0A%20%20%20%20%22%20%20%20%20%20%20orderUUID%20verticalCategory%20status%20createTime%5Cn%22%20+%0A%20%20%20%20%22%20%20%20%20%20%20metadata%20{%5Cn%22%20+%0A%20%20%20%20%22%20%20%20%20%20%20%20%20paymentDateStr%5Cn%22%20+%0A%20%20%20%20%22%20%20%20%20%20%20%20%20detailURL%20{%20webURL%20__typename%20}%5Cn%22%20+%0A%20%20%20%20%22%20%20%20%20%20%20%20%20totalPrice%20{%20value%20__typename%20}%5Cn%22%20+%0A%20%20%20%20%22%20%20%20%20%20%20%20%20products%20{%20title%20__typename%20}%5Cn%22%20+%0A%20%20%20%20%22%20%20%20%20%20%20%20%20status%20{%20label%20__typename%20}%5Cn%22%20+%0A%20%20%20%20%22%20%20%20%20%20%20%20%20__typename%5Cn%22%20+%0A%20%20%20%20%22%20%20%20%20%20%20}%5Cn%22%20+%0A%20%20%20%20%22%20%20%20%20%20%20__typename%5Cn%22%20+%0A%20%20%20%20%22%20%20%20%20}%5Cn%22%20+%0A%20%20%20%20%22%20%20%20%20totalOrders%20__typename%5Cn%22%20+%0A%20%20%20%20%22%20%20}%5Cn%22%20+%0A%20%20%20%20%22}%22;%0A%0A%20%20const%20parseRp%20=%20s%20=>%20parseInt(String(s%20||%20'').replace(/[^%5Cd]/g,%20''))%20||%200;%0A%20%20const%20orders%20=%20[];%0A%20%20let%20pageNum%20=%201;%0A%0A%20%20while%20(pageNum%20<=%2080)%20{%0A%20%20%20%20//%20Use%20page-relative%20URL%20so%20the%20request%20inherits%20all%20the%20page's%20headers%0A%20%20%20%20//%20(akamai,%20csrf,%20x-tkpd-*,%20bd-device-id)%20automatically.%0A%20%20%20%20const%20r%20=%20await%20fetch('https://gql.tokopedia.com/graphql/GetOrderHistory',%20{%0A%20%20%20%20%20%20method:%20'POST',%0A%20%20%20%20%20%20credentials:%20'include',%0A%20%20%20%20%20%20headers:%20{%0A%20%20%20%20%20%20%20%20'content-type':%20'application/json',%0A%20%20%20%20%20%20%20%20'accept':%20'*/*',%0A%20%20%20%20%20%20%20%20'x-source':%20'tokopedia-lite',%0A%20%20%20%20%20%20%20%20'x-tkpd-lite-service':%20'zeus',%0A%20%20%20%20%20%20%20%20'x-device':%20'desktop',%0A%20%20%20%20%20%20%20%20'x-price-center':%20'true',%0A%20%20%20%20%20%20},%0A%20%20%20%20%20%20body:%20JSON.stringify([{%0A%20%20%20%20%20%20%20%20operationName:%20'GetOrderHistory',%0A%20%20%20%20%20%20%20%20variables:%20{%20Page:%20pageNum,%20Limit:%2010%20},%0A%20%20%20%20%20%20%20%20query:%20QUERY,%0A%20%20%20%20%20%20}]),%0A%20%20%20%20});%0A%20%20%20%20if%20(!r.ok)%20{%0A%20%20%20%20%20%20alert(`Tokopedia%20HTTP%20${r.status}%20on%20page%20${pageNum}.%20Stopping%20with%20${orders.length}%20orders%20so%20far.`);%0A%20%20%20%20%20%20break;%0A%20%20%20%20}%0A%20%20%20%20const%20j%20=%20await%20r.json();%0A%20%20%20%20const%20arr%20=%20j[0]?.data?.uohOrders?.orders%20||%20[];%0A%20%20%20%20if%20(!arr.length)%20break;%0A%20%20%20%20let%20oldestMs%20=%20Infinity;%0A%20%20%20%20for%20(const%20o%20of%20arr)%20{%0A%20%20%20%20%20%20const%20ms%20=%20o.createTime%20?%20new%20Date(o.createTime).getTime()%20:%200;%0A%20%20%20%20%20%20orders.push({%0A%20%20%20%20%20%20%20%20order_id:%20o.orderUUID,%0A%20%20%20%20%20%20%20%20vertical:%20o.verticalCategory,%0A%20%20%20%20%20%20%20%20status:%20o.metadata?.status?.label%20||%20o.status,%0A%20%20%20%20%20%20%20%20payment_date_str:%20o.metadata?.paymentDateStr,%0A%20%20%20%20%20%20%20%20create_iso:%20o.createTime,%0A%20%20%20%20%20%20%20%20create_date:%20ms%20?%20new%20Date(ms).toISOString().slice(0,%2010)%20:%20null,%0A%20%20%20%20%20%20%20%20total:%20parseRp(o.metadata?.totalPrice?.value),%0A%20%20%20%20%20%20%20%20title:%20o.metadata?.products?.[0]?.title%20||%20'',%0A%20%20%20%20%20%20%20%20all_titles:%20(o.metadata?.products%20||%20[]).map(p%20=>%20p.title),%0A%20%20%20%20%20%20%20%20url:%20o.metadata?.detailURL?.webURL%20||%20'',%0A%20%20%20%20%20%20});%0A%20%20%20%20%20%20if%20(ms%20&&%20ms%20<%20oldestMs)%20oldestMs%20=%20ms;%0A%20%20%20%20}%0A%20%20%20%20pageNum++;%0A%20%20%20%20if%20(oldestMs%20!==%20Infinity%20&&%20oldestMs%20<%20cutoffMs)%20break;%0A%20%20%20%20await%20new%20Promise(r%20=>%20setTimeout(r,%20200));%0A%20%20}%0A%0A%20%20const%20payload%20=%20{%0A%20%20%20%20scraped_at:%20new%20Date().toISOString(),%0A%20%20%20%20source:%20'tokopedia',%0A%20%20%20%20count:%20orders.length,%0A%20%20%20%20orders,%0A%20%20};%0A%20%20const%20filename%20=%20'tokopedia_orders.json';%0A%20%20const%20blob%20=%20new%20Blob([JSON.stringify(payload,%20null,%202)],%20{%20type:%20'application/json'%20});%0A%20%20const%20a%20=%20document.createElement('a');%0A%20%20a.href%20=%20URL.createObjectURL(blob);%0A%20%20a.download%20=%20filename;%0A%20%20document.body.appendChild(a);%0A%20%20a.click();%0A%20%20a.remove();%0A%20%20alert(`%E2%9C%93%20Downloaded%20${filename}%20(${orders.length}%20orders).%5CnMove%20it%20to%20data/marketplace/.`);%0A})();%0A})()">🛒 Tokopedia → JSON</a>
+          <span class="hint">drag to your bookmark bar</span>
+        </li></ul>
+  </li>
+</ol>
+
+<h2>Use</h2>
+<div class="step">
+  <strong>Shopee:</strong> log in → go to
+  <code>https://shopee.co.id/user/purchase/</code> → click 📦 Shopee → JSON.
+  Browser downloads <code>shopee_orders.json</code>.
+</div>
+<div class="step">
+  <strong>Tokopedia:</strong> log in → go to
+  <code>https://www.tokopedia.com/order-list</code> → click 🛒 Tokopedia → JSON.
+  Browser downloads <code>tokopedia_orders.json</code>.
+</div>
+<div class="step">
+  <strong>Move the files into the project:</strong>
+  <pre>cd ~/Documents/workdoc/familyfinancials &amp;&amp; ./intake.sh</pre>
+  Then run <code>.venv/bin/python analyze.py</code>.
+</div>
+
+<h2>Re-build</h2>
+<pre>python bookmarklets/build.py</pre>
+</body>
+</html>

@@ -1,0 +1,1806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Family Financials — {{ window_end }}</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<script src="https://unpkg.com/htmx.org@1.9.12" defer></script>
+
+<style>
+  /* ==========================================================
+     DESIGN TOKENS — see DESIGN.md
+     ========================================================== */
+  :root {
+    --paper:      #FAF8F4;
+    --surface:    #FFFFFF;
+    --ink:        #1A1A1A;
+    --ink-muted:  #6B6862;
+    --hairline:   #E8E2D6;
+    --hairline-strong: #D4CCB9;
+    --spend:      #B23A1F;
+    --spend-bg:   #FCEFEA;
+    --refund:     #2F6B3F;
+    --hover:      #F2EEE5;
+
+    --serif:  "Fraunces", ui-serif, Georgia, "Times New Roman", serif;
+    --sans:   "Inter Tight", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono:   "JetBrains Mono", ui-monospace, "SF Mono", "Menlo", monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+
+  body {
+    font-family: var(--sans);
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    color: var(--ink);
+    background: var(--paper);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* ==========================================================
+     LAYOUT — single column, full-bleed for the explorer
+     ========================================================== */
+  .layout {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 32px 24px 96px;
+  }
+  @media (min-width: 1024px) {
+    .layout { padding: 48px 40px 128px; }
+  }
+
+  /* Content column */
+  .content { min-width: 0; }
+  .content > section + section { margin-top: 48px; }
+  @media (min-width: 1024px) {
+    .content > section + section { margin-top: 64px; }
+  }
+
+  .reading { max-width: 760px; }
+
+  /* ==========================================================
+     TYPOGRAPHY HELPERS
+     ========================================================== */
+  h1, h2, h3 { font-family: var(--serif); font-weight: 500; color: var(--ink); }
+  h1 { font-size: 2rem; line-height: 1.15; letter-spacing: -0.01em; }
+  h2 {
+    font-size: 1.375rem; line-height: 1.2; letter-spacing: -0.005em;
+    margin-bottom: 8px;
+  }
+  h3 {
+    font-family: var(--sans);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    margin-bottom: 12px;
+  }
+  .note { color: var(--ink-muted); font-size: 0.8125rem; font-style: italic; }
+
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .amount { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .amount.spend { color: var(--ink); }
+  .amount.refund { color: var(--refund); }
+
+  /* ==========================================================
+     CHART — vanilla SVG, reacts to filter chips
+     ========================================================== */
+  .chart {
+    border-top: 1px solid var(--hairline);
+    padding-top: 16px;
+  }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .trend-grid { stroke: var(--hairline); stroke-width: 1; }
+  .trend-baseline { stroke: var(--hairline-strong); stroke-width: 1; }
+  .trend-y-label, .trend-x-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    fill: var(--ink-muted);
+  }
+  .trend-bar {
+    fill: var(--ink);
+    fill-opacity: 0.78;
+    transition: fill-opacity 120ms ease-out;
+  }
+  .trend-bar.is-dim { fill-opacity: 0.18; }
+  .trend-bar:hover { fill-opacity: 1; }
+  /* Partial month — the latest bar when data ends before month-end. */
+  .trend-bar.is-partial { fill: url(#trend-hatch); fill-opacity: 1; }
+  .trend-bar.is-partial.is-dim { fill-opacity: 0.18; }
+  .trend-x-label.is-partial,
+  .trend-bar-label.is-partial { fill: var(--ink-muted); font-style: italic; }
+  .trend-partial-note {
+    font-family: var(--sans);
+    font-size: 10px;
+    fill: var(--ink-muted);
+  }
+  .trend-mean {
+    stroke: var(--spend);
+    stroke-width: 1;
+    stroke-dasharray: 4 3;
+  }
+  .trend-mean-label {
+    font-family: var(--sans);
+    font-size: 10px;
+    font-weight: 500;
+    fill: var(--spend);
+  }
+  .trend-empty {
+    font-family: var(--sans);
+    font-size: 13px;
+    fill: var(--ink-muted);
+  }
+  .trend-bar-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+    fill: var(--ink);
+    fill-opacity: 0.85;
+  }
+  .trend-bar-label.is-dim { fill-opacity: 0.18; }
+
+  /* Bar interactivity (Phase A: drill-down) */
+  .trend-bar { cursor: pointer; }
+  .trend-bar-cap { fill: var(--spend); pointer-events: none; }
+  .trend-hover-bg {
+    fill: var(--ink);
+    fill-opacity: 0.92;
+    pointer-events: none;
+  }
+  .trend-hover-text {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+    fill: var(--surface);
+    pointer-events: none;
+  }
+
+  /* Drill-down panel — category breakdown for the single selected month */
+  .drilldown {
+    border-top: 1px solid var(--hairline);
+    padding-top: 16px;
+    margin-top: 16px;
+  }
+  .drilldown[hidden] { display: none; }
+  .drilldown__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .drilldown__title {
+    font-family: var(--sans);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    margin: 0;
+  }
+  .drilldown__meta {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.8125rem;
+    color: var(--ink-muted);
+  }
+  .drilldown__list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .drilldown__row {
+    display: grid;
+    grid-template-columns: 180px 1fr 100px 48px;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 8px;
+    border: none;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 120ms ease-out;
+  }
+  .drilldown__row:hover { background: var(--paper); }
+  .drilldown__row.is-active { background: var(--paper); }
+  .drilldown__row.is-active .drilldown__name { color: var(--spend); font-weight: 600; }
+  .drilldown__name {
+    font-family: var(--sans);
+    font-size: 0.875rem;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .drilldown__bar {
+    position: relative;
+    height: 8px;
+    background: var(--hairline);
+  }
+  .drilldown__bar-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: var(--ink);
+    opacity: 0.78;
+    transition: opacity 120ms ease-out;
+  }
+  .drilldown__row.is-active .drilldown__bar-fill { background: var(--spend); opacity: 1; }
+  .drilldown__amt {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.8125rem;
+    color: var(--ink);
+    text-align: right;
+  }
+  .drilldown__pct {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.75rem;
+    color: var(--ink-muted);
+    text-align: right;
+  }
+
+  /* Breadcrumb — drill-down context above the explorer table */
+  .tx__breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--hairline);
+    font-family: var(--sans);
+    font-size: 0.8125rem;
+    color: var(--ink-muted);
+  }
+  .tx__breadcrumb[hidden] { display: none; }
+  .tx__breadcrumb-path {
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .tx__breadcrumb-arrow {
+    color: var(--ink-muted);
+    font-family: var(--mono);
+  }
+  .tx__breadcrumb-clear {
+    margin-left: auto;
+    background: none;
+    border: none;
+    color: var(--spend);
+    font-family: var(--sans);
+    font-size: 0.8125rem;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 2px;
+  }
+  .tx__breadcrumb-clear:hover { background: rgba(178, 58, 31, 0.08); }
+
+  /* ==========================================================
+     TRANSACTION EXPLORER — the pro-dashboard tool
+     ========================================================== */
+  .tx {
+    border-top: 1px solid var(--ink);
+    padding-top: 16px;
+  }
+  .tx__search {
+    flex: 1 1 280px;
+    min-width: 240px;
+    position: relative;
+  }
+  .tx__search input {
+    width: 100%;
+    height: 36px;
+    padding: 0 36px 0 32px;
+    background: var(--surface);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 2px;
+    font-family: var(--sans);
+    font-size: 0.875rem;
+    color: var(--ink);
+  }
+  .tx__search input:focus { outline: none; border-color: var(--ink); }
+  .tx__search::before {
+    content: "⌕";
+    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    color: var(--ink-muted); font-size: 1rem; pointer-events: none;
+  }
+  .tx__search kbd {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    font-family: var(--mono); font-size: 0.6875rem;
+    color: var(--ink-muted); background: var(--paper);
+    border: 1px solid var(--hairline);
+    padding: 1px 6px; border-radius: 2px;
+    pointer-events: none;
+  }
+  /* Filter dropdowns — native <details>, multi-select via checkboxes */
+  .filter {
+    position: relative;
+    flex: 0 0 auto;
+  }
+  .filter__btn {
+    list-style: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 12px;
+    background: var(--surface);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 2px;
+    font-family: var(--sans);
+    font-size: 0.8125rem;
+    color: var(--ink);
+    white-space: nowrap;
+    user-select: none;
+  }
+  .filter__btn::-webkit-details-marker { display: none; }
+  .filter__btn:hover { border-color: var(--ink); }
+  .filter[open] > .filter__btn { border-color: var(--ink); background: var(--paper); }
+  .filter__label {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+  .filter__value {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.8125rem;
+    color: var(--ink);
+    max-width: 14ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .filter__caret { font-size: 0.625rem; color: var(--ink-muted); transition: transform 120ms ease-out; }
+  .filter[open] > .filter__btn .filter__caret { transform: rotate(180deg); }
+  .filter__panel {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 40;
+    min-width: 220px;
+    max-height: 360px;
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--ink);
+    border-radius: 2px;
+    box-shadow: 0 4px 16px rgba(26,26,26,0.08);
+    padding: 4px 0;
+  }
+  .filter__opt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 14px;
+    font-family: var(--sans);
+    font-size: 0.8125rem;
+    color: var(--ink);
+    cursor: pointer;
+    user-select: none;
+  }
+  .filter__opt:hover { background: var(--hover); }
+  .filter__opt input { margin: 0; cursor: pointer; accent-color: var(--ink); }
+  .filter__opt-text { flex: 1; }
+  .filter__opt-count {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.6875rem;
+    color: var(--ink-muted);
+  }
+
+  /* Add button — same shape as filter dropdowns, ink-on-paper for emphasis */
+  .filter__btn--add {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+    font-weight: 500;
+  }
+  .filter__btn--add:hover { background: #000; }
+  .filter__plus {
+    font-family: var(--mono);
+    font-size: 0.875rem;
+    line-height: 1;
+  }
+  .filter__panel--form {
+    min-width: 320px;
+    padding: 16px;
+    right: 0;
+    left: auto;
+  }
+  .add-form { display: flex; flex-direction: column; gap: 10px; }
+  .add-form__field { display: flex; flex-direction: column; gap: 4px; }
+  .add-form__label {
+    font-family: var(--sans);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+  .add-form input[type="date"],
+  .add-form input[type="text"],
+  .add-form input[type="number"],
+  .add-form select {
+    height: 32px;
+    padding: 0 8px;
+    background: var(--surface);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 2px;
+    font-family: var(--sans);
+    font-size: 0.875rem;
+    color: var(--ink);
+  }
+  .add-form input:focus, .add-form select:focus {
+    outline: none; border-color: var(--ink);
+  }
+  .add-form input[readonly] { background: var(--paper); color: var(--ink-muted); }
+  .add-form input[type="number"] {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .add-form__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .add-form__cancel,
+  .add-form__submit {
+    height: 32px;
+    padding: 0 14px;
+    border: 1px solid var(--ink);
+    border-radius: 2px;
+    font-family: var(--sans);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .add-form__cancel { background: var(--surface); color: var(--ink); }
+  .add-form__cancel:hover { background: var(--hover); }
+  .add-form__submit { background: var(--ink); color: var(--paper); }
+  .add-form__submit:hover { background: #000; }
+
+  .tx__summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 0;
+    font-family: var(--mono);
+    font-size: 0.8125rem;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .tx__summary strong { color: var(--ink); font-weight: 500; }
+  .tx__reset {
+    font-family: var(--sans);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    background: none;
+    border: 0;
+    cursor: pointer;
+    padding: 4px 8px;
+    border: 1px solid var(--hairline);
+    border-radius: 2px;
+  }
+  .tx__reset:hover { color: var(--ink); border-color: var(--ink); }
+  .tx__reset[hidden] { display: none; }
+
+  /* Table */
+  .tx__tablewrap { overflow-x: auto; }
+  table.tx__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+  .tx__table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--paper);
+    text-align: left;
+    font-family: var(--sans);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--ink);
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+  }
+  .tx__table thead th[data-sort] .arrow { opacity: 0; margin-left: 4px; font-family: var(--mono); }
+  .tx__table thead th.is-sorted { color: var(--ink); }
+  .tx__table thead th.is-sorted .arrow { opacity: 1; }
+  .tx__table thead th.num, .tx__table tbody td.num { text-align: right; }
+  .tx__table tbody td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--hairline);
+    vertical-align: middle;
+  }
+  .tx__table tbody tr:hover { background: var(--hover); }
+  .tx__table tbody tr.flag td { background: var(--spend-bg); }
+  .tx__table[data-density="compact"] tbody td { padding: 5px 12px; font-size: 0.8125rem; }
+  .tx__table[data-density="compact"] thead th { padding: 6px 12px; }
+
+  .tx__date { color: var(--ink-muted); font-family: var(--mono); white-space: nowrap; font-size: 0.8125rem; }
+  .tx__merchant { color: var(--ink); }
+  .tx__cat {
+    font-family: var(--sans);
+    font-size: 0.75rem;
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition: color 120ms ease-out;
+    border-radius: 2px;
+  }
+  .tx__cat:hover { color: var(--ink); background: var(--hover); }
+  .tx__cat:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
+  .tx__cat-dot {
+    display: inline-block;
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--spend);
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  .tx__cat--editing { padding: 4px 8px; cursor: default; }
+  .tx__cat--editing select {
+    font-family: var(--sans);
+    font-size: 0.8125rem;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--ink);
+    border-radius: 2px;
+    padding: 3px 6px;
+    width: 100%;
+    min-width: 140px;
+  }
+  .tx__cat--editing select:focus { outline: none; }
+  .tx__amt {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    text-align: right;
+    position: relative;
+  }
+  /* Manual-row affordances */
+  .tx__src-badge {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 0 6px;
+    font-family: var(--sans);
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 2px;
+    vertical-align: middle;
+  }
+  .tx__delete {
+    margin-left: 10px;
+    width: 20px;
+    height: 20px;
+    line-height: 18px;
+    padding: 0;
+    text-align: center;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    color: var(--ink-muted);
+    font-family: var(--sans);
+    font-size: 0.75rem;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 120ms ease-out, color 120ms ease-out, border-color 120ms ease-out;
+  }
+  .tx__row--manual:hover .tx__delete { opacity: 1; }
+  .tx__delete:hover { color: var(--spend); border-color: var(--spend); }
+  .tx__delete:focus { opacity: 1; outline: none; color: var(--spend); border-color: var(--spend); }
+
+  .tx__empty {
+    padding: 64px 16px;
+    text-align: center;
+    color: var(--ink-muted);
+    font-size: 0.9375rem;
+  }
+  .tx__empty[hidden] { display: none; }
+
+  /* ==========================================================
+     AUDIT
+     ========================================================== */
+  .audit__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8125rem;
+  }
+  .audit__table thead th {
+    text-align: left;
+    font-family: var(--sans);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--ink);
+    white-space: nowrap;
+  }
+  .audit__table tbody td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--hairline);
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .audit__table tbody tr.flag td { background: var(--spend-bg); color: var(--spend); }
+  .audit__check { text-align: center; font-family: var(--mono); }
+
+  /* ==========================================================
+     STICKY FILTER BAR — always visible at top of viewport
+     ========================================================== */
+  .filterbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: var(--paper);
+    border-bottom: 1px solid var(--hairline-strong);
+    margin: 0 -24px 32px;
+    padding: 10px 24px;
+  }
+  @media (min-width: 1024px) {
+    .filterbar { margin: 0 -40px 32px; padding: 10px 40px; }
+  }
+  .filterbar__inner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+  }
+  .filterbar__search { flex: 0 1 280px; min-width: 200px; }
+  .filterbar__summary {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--mono);
+    font-size: 0.8125rem;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .filterbar__summary strong { color: var(--ink); font-weight: 500; }
+  @media (max-width: 1023px) {
+    .filterbar__summary { margin-left: 0; flex-basis: 100%; }
+  }
+
+  /* ==========================================================
+     FOOTER
+     ========================================================== */
+  footer.colophon {
+    border-top: 1px solid var(--hairline);
+    padding-top: 16px;
+    margin-top: 96px;
+    font-size: 0.75rem;
+    color: var(--ink-muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .colophon__reload {
+    background: none;
+    border: 1px solid var(--hairline-strong);
+    color: var(--ink-muted);
+    font-family: var(--sans);
+    font-size: 0.75rem;
+    padding: 4px 10px;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: color 120ms ease-out, border-color 120ms ease-out;
+  }
+  .colophon__reload:hover { color: var(--ink); border-color: var(--ink); }
+  .colophon__reload:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
+
+  /* ==========================================================
+     KEYBOARD HINT
+     ========================================================== */
+  kbd {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    background: var(--surface);
+    border: 1px solid var(--hairline-strong);
+    padding: 1px 5px;
+    border-radius: 2px;
+    color: var(--ink-muted);
+  }
+
+  /* ==========================================================
+     MOBILE — phones up to 640px wide
+     Targets a coarse pointer + narrow viewport. Compacts the filter bar,
+     pins dropdown panels inside the viewport, ellipsizes long merchant
+     names so the amount stays visible without horizontal scroll, and
+     bumps SVG text sizes (which scale with the chart's viewBox).
+     ========================================================== */
+  @media (max-width: 640px) {
+    .layout { padding: 16px 16px 64px; }
+    .filterbar { margin: 0 -16px 20px; padding: 8px 16px; }
+    .filterbar__inner { gap: 6px 8px; }
+
+    /* Search: full row, drop the dead "/" keyboard hint */
+    .filterbar__search { flex: 1 1 100%; min-width: 0; }
+    .tx__search input { padding-right: 12px; }
+    .tx__search kbd { display: none; }
+
+    /* Dropdowns: keep the label (otherwise three buttons read "All All All"
+       with no disambiguator) but shrink everything so all three + Add fit
+       on one row. */
+    .filter__btn { height: 38px; padding: 0 8px; gap: 4px; }
+    .filter__label { font-size: 0.5625rem; letter-spacing: 0.06em; }
+    .filter__value { font-size: 0.75rem; max-width: 8ch; }
+
+    /* Pin panels inside the viewport. Form panel becomes near-full-width
+       and centered so neither edge clips. */
+    .filter__panel {
+      max-width: calc(100vw - 32px);
+      min-width: 180px;
+    }
+    .filter__panel--form {
+      min-width: 0;
+      width: calc(100vw - 32px);
+      left: 50%;
+      right: auto;
+      transform: translateX(-50%);
+    }
+
+    /* Summary line: compact, full row */
+    .filterbar__summary {
+      flex-basis: 100%;
+      margin-left: 0;
+      font-size: 0.75rem;
+      gap: 8px;
+    }
+
+    /* Table: keep amounts visible. Truncate long merchant names with
+       ellipsis instead of letting the row wrap to 3 lines. */
+    .tx__table tbody td { padding: 8px 10px; font-size: 0.8125rem; }
+    .tx__date { white-space: nowrap; }
+    .tx__merchant {
+      max-width: 160px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .tx__cat { white-space: nowrap; }
+    .tx__amt { white-space: nowrap; }
+    .tx__src-badge { display: none; }       /* row class still differentiates */
+    .tx__delete { opacity: 1; }             /* hover doesn't exist on touch */
+
+    /* Trend chart: SVG text inherits viewBox-space scaling. At ~340px
+       wide the 800-unit viewBox shrinks ~0.42×, so 11→4.6 CSS px. Bump
+       the unit sizes so labels stay legible (~7-8 CSS px after scaling). */
+    .trend-y-label, .trend-x-label { font-size: 18px; }
+    .trend-bar-label { font-size: 17px; }
+    .trend-mean-label, .trend-partial-note { font-size: 16px; }
+
+    /* Footer: stack */
+    footer.colophon { font-size: 0.6875rem; }
+  }
+
+  /* AI rule-suggestion toast (HTMX OOB target). Restrained — hairline, no shadow,
+     no animation. Sits above the bottom-right; click [Apply] or [Skip] to clear. */
+  #ai-suggestion-toast { position: fixed; right: 24px; bottom: 24px; z-index: 50; }
+  .ai-toast {
+    width: 360px;
+    background: var(--surface, #FFFFFF);
+    border: 1px solid var(--hairline, #E8E2D6);
+    padding: 12px 14px;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--ink, #1A1A1A);
+  }
+  .ai-toast__label {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted, #6B6862);
+    margin-bottom: 6px;
+  }
+  .ai-toast__rule { font-family: ui-monospace, "SF Mono", monospace; font-size: 0.8125rem; }
+  .ai-toast__rule code {
+    background: var(--paper, #FAF8F4);
+    padding: 1px 4px;
+    border: 1px solid var(--hairline, #E8E2D6);
+  }
+  .ai-toast__why { color: var(--muted, #6B6862); margin-top: 4px; font-size: 0.75rem; }
+  .ai-toast__actions { display: flex; gap: 8px; margin-top: 10px; }
+  .ai-toast__btn {
+    font: inherit; font-size: 0.75rem; font-weight: 600;
+    padding: 5px 10px; border: 1px solid var(--hairline, #E8E2D6);
+    background: var(--surface, #FFFFFF); color: var(--ink, #1A1A1A);
+    cursor: pointer;
+  }
+  .ai-toast__btn--primary { background: var(--ink, #1A1A1A); color: var(--surface, #FFFFFF); border-color: var(--ink, #1A1A1A); }
+  .ai-toast__btn:hover { background: var(--paper, #FAF8F4); }
+  .ai-toast__btn--primary:hover { background: #000; }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <div id="filterbar" class="filterbar">
+    <div class="filterbar__inner">
+      <!-- 1. Search -->
+      <label class="tx__search filterbar__search">
+        <input type="search" id="tx-search" placeholder="Search item, category…" autocomplete="off" spellcheck="false">
+        <kbd>/</kbd>
+      </label>
+
+      <!-- 2. Month dropdown -->
+      <details class="filter" id="filter-months">
+        <summary class="filter__btn">
+          <span class="filter__label">Month</span>
+          <span class="filter__value" data-summary>All</span>
+          <span class="filter__caret">▾</span>
+        </summary>
+        <div class="filter__panel">
+          <label class="filter__opt"><input type="checkbox" data-month="all" checked><span class="filter__opt-text">All</span></label>
+          {% for m in months_list %}
+          <label class="filter__opt">
+            <input type="checkbox" data-month="{{ m.ym }}">
+            <span class="filter__opt-text">{{ m.label_short }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </details>
+
+      <!-- 3. Category dropdown -->
+      <details class="filter" id="filter-cats">
+        <summary class="filter__btn">
+          <span class="filter__label">Category</span>
+          <span class="filter__value" data-summary>All</span>
+          <span class="filter__caret">▾</span>
+        </summary>
+        <div class="filter__panel">
+          <label class="filter__opt"><input type="checkbox" data-cat="all" checked><span class="filter__opt-text">All</span></label>
+          {% for c in all_categories %}
+          <label class="filter__opt">
+            <input type="checkbox" data-cat="{{ c.category }}">
+            <span class="filter__opt-text">{{ c.category }}</span>
+            <span class="filter__opt-count">{{ c.count }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </details>
+
+
+      <!-- 5. Add manual transaction (webapp only) -->
+      {% if webapp_mode %}
+      <details class="filter filter--add" id="filter-add">
+        <summary class="filter__btn filter__btn--add">
+          <span class="filter__plus">＋</span>
+          <span>Add</span>
+        </summary>
+        <div class="filter__panel filter__panel--form">
+          <form class="add-form"
+                hx-post="/transactions"
+                hx-target="#tx-body"
+                hx-swap="beforeend"
+                hx-on::after-request="if(event.detail.successful){this.reset();this.querySelector('input[name=date]').value='{{ today }}';this.closest('details').open=false;document.dispatchEvent(new Event('manual-tx-added'));}">
+            <label class="add-form__field">
+              <span class="add-form__label">Date</span>
+              <input type="date" name="date" value="{{ today }}" required>
+            </label>
+            <label class="add-form__field">
+              <span class="add-form__label">Item</span>
+              <input type="text" name="description" required maxlength="120" placeholder="e.g. Cash lunch at warung">
+            </label>
+            <label class="add-form__field">
+              <span class="add-form__label">Amount (IDR)</span>
+              <input type="number" name="amount_idr" required min="1" step="1" inputmode="numeric" placeholder="45000">
+            </label>
+            <label class="add-form__field">
+              <span class="add-form__label">Category</span>
+              <select name="category" required>
+                {% for c in all_categories %}<option value="{{ c.category }}">{{ c.category }}</option>{% endfor %}
+              </select>
+            </label>
+            <div class="add-form__actions">
+              <button type="button" class="add-form__cancel"
+                      onclick="this.closest('details').open=false">Cancel</button>
+              <button type="submit" class="add-form__submit">Add</button>
+            </div>
+          </form>
+        </div>
+      </details>
+      {% endif %}
+
+      <!-- 6. Summary + Reset -->
+      <div class="filterbar__summary">
+        Showing <strong id="tx-count">{{ all_transactions|length }}</strong>
+        of {{ all_transactions|length }} ·
+        <strong id="tx-total">{{ all_transactions_total | idr }}</strong>
+        <button type="button" class="tx__reset" id="tx-reset" hidden>Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="content">
+
+    <!-- ========================================================
+         TREND
+         ======================================================== -->
+    <section id="trend">
+      <div class="chart">
+        <svg id="trend-chart" viewBox="0 0 800 290" role="img" aria-label="Monthly spending trend"></svg>
+      </div>
+      <script type="application/json" id="trend-data">{{ chart_months | tojson }}</script>
+
+      <div class="drilldown" id="trend-drilldown" hidden>
+        <div class="drilldown__head">
+          <h3 class="drilldown__title" id="drilldown-title">Categories</h3>
+          <div class="drilldown__meta" id="drilldown-meta"></div>
+        </div>
+        <div class="drilldown__list" id="drilldown-list" role="list"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         TRANSACTION EXPLORER
+         ======================================================== -->
+    <section id="tx" class="tx">
+      <div class="tx__breadcrumb" id="tx-breadcrumb" hidden>
+        <span class="tx__breadcrumb-path" id="tx-breadcrumb-month"></span>
+        <span class="tx__breadcrumb-arrow" id="tx-breadcrumb-sep" hidden>&rsaquo;</span>
+        <span class="tx__breadcrumb-path" id="tx-breadcrumb-cat" hidden></span>
+        <button type="button" class="tx__breadcrumb-clear" id="tx-breadcrumb-clear">Clear drill-down</button>
+      </div>
+      <div class="tx__tablewrap">
+        <table class="tx__table" data-density="compact" id="tx-table">
+          <thead>
+            <tr>
+              <th data-sort="date" class="is-sorted" data-dir="asc">Date <span class="arrow">▲</span></th>
+              <th data-sort="merchant">Item <span class="arrow"></span></th>
+              <th data-sort="category">Category <span class="arrow"></span></th>
+              <th data-sort="amount" class="num">Amount (IDR) <span class="arrow"></span></th>
+            </tr>
+          </thead>
+          <tbody id="tx-body">
+            {% for tx in all_transactions %}
+              {% include "partials/tx_row.html.j2" with context %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tx__empty" id="tx-empty" hidden>
+        No transactions match these filters. <button type="button" class="tx__reset" data-action="reset" style="margin-left:8px;">Reset</button>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         AUDIT
+         ======================================================== -->
+    {% set flagged_rows = audit_rows | selectattr("_flagged") | list %}
+    {% if flagged_rows %}
+    <section id="audit">
+      <p class="note" style="margin-bottom: 12px;">⚠ {{ flagged_rows | length }} statement{% if flagged_rows | length != 1 %}s{% endif %} flagged for reconciliation</p>
+      <div class="tx__tablewrap">
+        <table class="audit__table">
+          <thead>
+            <tr>
+              {% for col in audit_cols %}<th>{{ col }}</th>{% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in flagged_rows %}
+            <tr class="flag">
+              {% for col in audit_cols %}<td>{{ row[col] }}</td>{% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% endif %}
+
+    <footer class="colophon">
+      <div>Family Financials · Auto-generated</div>
+      <div style="display:flex;gap:12px;align-items:center">
+        {% if webapp_mode %}
+        <a href="/ingest" style="font-size:0.75rem;color:var(--muted);text-decoration:none;letter-spacing:0.04em" title="Upload a new statement or marketplace export">↑ Ingest</a>
+        <a href="/review" style="font-size:0.75rem;color:var(--muted);text-decoration:none;letter-spacing:0.04em" title="Review unmatched marketplace CC charges">Review</a>
+        {% endif %}
+        <button type="button"
+                class="colophon__reload"
+                hx-post="/reload-categories"
+                hx-confirm="Re-apply rules from categories.yaml? Manual category overrides will be preserved."
+                title="Re-read categories.yaml and re-categorize. Manual overrides preserved.">↻ Reload rules</button>
+      </div>
+      <div class="num">{{ generated_at }}</div>
+    </footer>
+
+  </main>
+</div>
+
+{# Container for AI-suggested rule toasts. Filled via HTMX OOB swap when the
+   user re-categorizes a previously-uncategorized row and Gemini is enabled. #}
+<div id="ai-suggestion-toast" aria-live="polite"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  // -------------------------------------------------------------
+  // State
+  // -------------------------------------------------------------
+  const state = {
+    q: '',
+    months: new Set(['all']),
+    cats: new Set(['all']),
+    sort: { key: 'date', dir: 'asc' },
+  };
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+  const search = $('#tx-search');
+  const tbody = $('#tx-body');
+  const allRows = $$('#tx-body > tr');
+  const empty = $('#tx-empty');
+  const resetBtn = $('#tx-reset');
+  const countEl = $('#tx-count');
+  const totalEl = $('#tx-total');
+  const totalAll = allRows.length;
+
+  // -------------------------------------------------------------
+  // Helpers
+  // -------------------------------------------------------------
+  function fmtIDR(n) {
+    const abs = Math.abs(Math.round(n));
+    const s = abs.toLocaleString('en-US').replace(/,/g, ',');
+    return (n < 0 ? '−Rp ' : 'Rp ') + s;
+  }
+
+  function chipsActiveValues(set, fallbackAll = 'all') {
+    if (set.has(fallbackAll) || set.size === 0) return null; // null = no filter
+    return set;
+  }
+
+  function fmtIDRCompact(v) {
+    if (v >= 1e9) return 'Rp ' + (v / 1e9).toFixed(1) + 'B';
+    if (v >= 1e6) return 'Rp ' + (v / 1e6).toFixed(1) + 'M';
+    if (v >= 1e3) return 'Rp ' + Math.round(v / 1e3) + 'K';
+    if (v > 0)    return 'Rp ' + Math.round(v);
+    return 'Rp 0';
+  }
+
+  // -------------------------------------------------------------
+  // Trend chart — SVG, recomputed from visible-row aggregates so it
+  // tracks the explorer's filter chips. Month chip is special: it
+  // dims non-selected bars rather than zeroing them, so the time
+  // dimension stays visible when zooming into a single month.
+  // -------------------------------------------------------------
+  const chartMonths = JSON.parse(document.getElementById('trend-data').textContent || '[]');
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function svgEl(tag, attrs, text) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const k in attrs) el.setAttribute(k, attrs[k]);
+    if (text != null) el.textContent = text;
+    return el;
+  }
+
+  function niceMax(v) {
+    if (v <= 0) return 1;
+    const exp = Math.pow(10, Math.floor(Math.log10(v)));
+    const f = v / exp;
+    let nf;
+    if (f <= 1)      nf = 1;
+    else if (f <= 2) nf = 2;
+    else if (f <= 5) nf = 5;
+    else             nf = 10;
+    return nf * exp;
+  }
+
+  function renderTrendChart() {
+    const svg = document.getElementById('trend-chart');
+    if (!svg || !chartMonths.length) return;
+
+    const W = 800, H = 290;
+    const hasPartial = chartMonths.some(m => m.partial);
+    const M = { top: 20, right: 16, bottom: hasPartial ? 50 : 36, left: 64 };
+    const PW = W - M.left - M.right;
+    const PH = H - M.top - M.bottom;
+
+    // Aggregate from rows EXCLUDING the month-chip filter (so the X axis
+    // never collapses) but INCLUDING search + category filters.
+    const q = state.q.trim().toLowerCase();
+    const catFilter = chipsActiveValues(state.cats);
+    const monthFilter = chipsActiveValues(state.months);
+
+    const totals = Object.fromEntries(chartMonths.map(m => [m.ym, 0]));
+    for (const row of allRows) {
+      if (q && !row.dataset.search.includes(q)) continue;
+      if (catFilter && !catFilter.has(row.dataset.category)) continue;
+      const amt = parseFloat(row.dataset.amount);
+      if (isNaN(amt) || amt <= 0) continue;
+      if (row.dataset.ym in totals) totals[row.dataset.ym] += amt;
+    }
+
+    const values = chartMonths.map(m => totals[m.ym]);
+    const rawMax = Math.max(...values, 0);
+    const yMax = niceMax(rawMax);
+    const nonZero = values.filter(v => v > 0);
+    const mean = nonZero.length ? nonZero.reduce((a, b) => a + b, 0) / nonZero.length : 0;
+
+    const yToPx = v => M.top + PH - (v / yMax) * PH;
+
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+    // <defs> — hatched fill for partial months
+    const defs = svgEl('defs', {});
+    const pat = svgEl('pattern', {
+      id: 'trend-hatch', patternUnits: 'userSpaceOnUse',
+      width: 6, height: 6, patternTransform: 'rotate(45)',
+    });
+    pat.appendChild(svgEl('rect', { width: 6, height: 6, fill: '#1A1A1A', 'fill-opacity': 0.10 }));
+    pat.appendChild(svgEl('rect', { x: 0, y: 0, width: 2, height: 6, fill: '#1A1A1A', 'fill-opacity': 0.55 }));
+    defs.appendChild(pat);
+    svg.appendChild(defs);
+
+    if (rawMax === 0) {
+      svg.appendChild(svgEl('text', {
+        x: W / 2, y: H / 2,
+        'text-anchor': 'middle', 'dominant-baseline': 'middle',
+        class: 'trend-empty',
+      }, 'No spending matches these filters.'));
+      return;
+    }
+
+    // Y gridlines + labels
+    const yTicks = [0, 0.25, 0.5, 0.75, 1].map(t => t * yMax);
+    yTicks.forEach((v, i) => {
+      const y = yToPx(v);
+      svg.appendChild(svgEl('line', {
+        x1: M.left, x2: W - M.right, y1: y, y2: y,
+        class: i === 0 ? 'trend-baseline' : 'trend-grid',
+      }));
+      svg.appendChild(svgEl('text', {
+        x: M.left - 8, y: y,
+        'text-anchor': 'end', 'dominant-baseline': 'middle',
+        class: 'trend-y-label',
+      }, fmtIDRCompact(v)));
+    });
+
+    // Bars + X labels
+    const n = chartMonths.length;
+    const bandWidth = PW / n;
+    const barWidth = Math.max(8, bandWidth * 0.62);
+
+    // Shared hover label, positioned over the hovered bar.
+    const hover = svgEl('g', { class: 'trend-hover', visibility: 'hidden' });
+    const hoverBg = svgEl('rect', { class: 'trend-hover-bg', rx: 2, ry: 2, height: 22 });
+    const hoverText = svgEl('text', {
+      class: 'trend-hover-text',
+      'text-anchor': 'middle',
+      'dominant-baseline': 'middle',
+    });
+    hover.appendChild(hoverBg);
+    hover.appendChild(hoverText);
+
+    chartMonths.forEach((m, i) => {
+      const v = totals[m.ym];
+      const x = M.left + i * bandWidth + (bandWidth - barWidth) / 2;
+      const y = yToPx(v);
+      const h = (v / yMax) * PH;
+      const dim = monthFilter && !monthFilter.has(m.ym);
+      const selected = monthFilter && monthFilter.has(m.ym);
+      const partial = !!m.partial;
+      const cls = ['trend-bar'];
+      if (dim) cls.push('is-dim');
+      if (partial) cls.push('is-partial');
+      const bar = svgEl('rect', {
+        x: x, y: y, width: barWidth, height: h,
+        class: cls.join(' '),
+        'data-ym': m.ym,
+        role: 'button',
+        tabindex: '0',
+        'aria-label': `${m.label_short}, ${fmtIDRCompact(v)}, click to filter`,
+      });
+      const titleText = partial
+        ? `${m.label_short} · ${fmtIDRCompact(v)} · partial through ${m.partial_through || ''}`
+        : `${m.label_short} · ${fmtIDRCompact(v)}`;
+      bar.appendChild(svgEl('title', {}, titleText));
+
+      // Click: toggle this month in state.months. Shift/cmd/ctrl-click adds to multi-select.
+      bar.addEventListener('click', (ev) => {
+        toggleMonthSelection(m.ym, ev.shiftKey || ev.metaKey || ev.ctrlKey);
+      });
+      bar.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          toggleMonthSelection(m.ym, ev.shiftKey);
+        }
+      });
+      // Hover label.
+      bar.addEventListener('mouseenter', () => {
+        if (h <= 0) return;
+        const label = `${m.label_long || m.label_short} · ${fmtIDRCompact(v)}`;
+        hoverText.textContent = label;
+        // Measure text to size background.
+        let tw;
+        try { tw = hoverText.getComputedTextLength(); } catch (_) { tw = label.length * 6.2; }
+        const padX = 8;
+        const bgW = Math.ceil(tw + padX * 2);
+        const cx = x + barWidth / 2;
+        let bgX = cx - bgW / 2;
+        bgX = Math.max(M.left, Math.min(W - M.right - bgW, bgX));
+        const bgY = Math.max(M.top, y - 28);
+        hoverBg.setAttribute('x', bgX);
+        hoverBg.setAttribute('y', bgY);
+        hoverBg.setAttribute('width', bgW);
+        hoverText.setAttribute('x', bgX + bgW / 2);
+        hoverText.setAttribute('y', bgY + 11);
+        hover.setAttribute('visibility', 'visible');
+      });
+      bar.addEventListener('mouseleave', () => {
+        hover.setAttribute('visibility', 'hidden');
+      });
+      svg.appendChild(bar);
+
+      // 2px warm-red cap on selected bars — only when month filter is active.
+      if (selected && h > 0) {
+        svg.appendChild(svgEl('rect', {
+          x: x, y: Math.max(M.top, y - 2),
+          width: barWidth, height: 2,
+          class: 'trend-bar-cap',
+        }));
+      }
+
+      if (v > 0) {
+        svg.appendChild(svgEl('text', {
+          x: x + barWidth / 2,
+          y: y - 6,
+          'text-anchor': 'middle',
+          class: 'trend-bar-label' + (dim ? ' is-dim' : '') + (partial ? ' is-partial' : ''),
+        }, fmtIDRCompact(v)));
+      }
+
+      svg.appendChild(svgEl('text', {
+        x: x + barWidth / 2, y: H - M.bottom + 16,
+        'text-anchor': 'middle',
+        class: 'trend-x-label' + (partial ? ' is-partial' : ''),
+      }, m.label_short));
+
+      if (partial) {
+        svg.appendChild(svgEl('text', {
+          x: x + barWidth / 2, y: H - M.bottom + 30,
+          'text-anchor': 'middle',
+          class: 'trend-partial-note',
+        }, 'through ' + (m.partial_through || '—')));
+      }
+    });
+
+    // Mean line
+    if (mean > 0 && nonZero.length > 1) {
+      const my = yToPx(mean);
+      svg.appendChild(svgEl('line', {
+        x1: M.left, x2: W - M.right, y1: my, y2: my,
+        class: 'trend-mean',
+      }));
+      svg.appendChild(svgEl('text', {
+        x: W - M.right - 4, y: my - 4,
+        'text-anchor': 'end',
+        class: 'trend-mean-label',
+      }, 'avg ' + fmtIDRCompact(mean)));
+    }
+
+    // Hover label sits on top of everything.
+    svg.appendChild(hover);
+  }
+
+  // -------------------------------------------------------------
+  // Month-bar selection — bridges chart clicks to filter state.
+  // -------------------------------------------------------------
+  function toggleMonthSelection(ym, additive) {
+    const set = state.months;
+    const isOnlyThis = set.size === 1 && set.has(ym);
+    if (additive) {
+      // Multi-select: add/remove without disturbing other selections.
+      set.delete('all');
+      if (set.has(ym)) set.delete(ym);
+      else set.add(ym);
+      if (set.size === 0) set.add('all');
+    } else if (isOnlyThis) {
+      // Click already-selected single bar → clear back to All.
+      set.clear();
+      set.add('all');
+    } else {
+      // Single-select: replace current selection with just this month.
+      set.clear();
+      set.add(ym);
+    }
+    syncCheckboxes('#filter-months', 'month', set);
+    updateFilterSummary('#filter-months', set, monthLabels);
+    applyFilters();
+  }
+
+  // -------------------------------------------------------------
+  // Drill-down panel — category breakdown for the single selected month.
+  // Visible only when exactly one specific month is selected. Aggregates
+  // from rows that match the search filter (NOT the category
+  // filter — the panel IS the category picker).
+  // -------------------------------------------------------------
+  const drilldown = $('#trend-drilldown');
+  const drilldownTitle = $('#drilldown-title');
+  const drilldownMeta = $('#drilldown-meta');
+  const drilldownList = $('#drilldown-list');
+
+  function renderDrillDown() {
+    const monthFilter = chipsActiveValues(state.months);
+    const single = monthFilter && monthFilter.size === 1;
+    if (!single) {
+      drilldown.hidden = true;
+      drilldownList.innerHTML = '';
+      return;
+    }
+    const ym = [...monthFilter][0];
+    const monthMeta = chartMonths.find(m => m.ym === ym);
+    const monthLabel = (monthMeta && (monthMeta.label_long || monthMeta.label_short)) || ym;
+
+    const q = state.q.trim().toLowerCase();
+    const catFilter = chipsActiveValues(state.cats);
+
+    const byCat = new Map();
+    let total = 0;
+    for (const row of allRows) {
+      if (row.dataset.ym !== ym) continue;
+      if (q && !row.dataset.search.includes(q)) continue;
+      const amt = parseFloat(row.dataset.amount);
+      if (isNaN(amt) || amt <= 0) continue;
+      const cat = row.dataset.category;
+      byCat.set(cat, (byCat.get(cat) || 0) + amt);
+      total += amt;
+    }
+
+    const ranked = [...byCat.entries()].sort((a, b) => b[1] - a[1]);
+
+    drilldownTitle.textContent = monthLabel;
+    drilldownMeta.textContent = ranked.length
+      ? `${ranked.length} ${ranked.length === 1 ? 'category' : 'categories'} · ${fmtIDR(total)}`
+      : 'No spending';
+
+    drilldownList.innerHTML = '';
+    if (!ranked.length) {
+      drilldown.hidden = false;
+      return;
+    }
+    const max = ranked[0][1];
+    for (const [cat, amt] of ranked) {
+      const pct = total > 0 ? (amt / total) * 100 : 0;
+      const fillPct = max > 0 ? (amt / max) * 100 : 0;
+      const isActive = catFilter && catFilter.has(cat);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'drilldown__row' + (isActive ? ' is-active' : '');
+      btn.dataset.cat = cat;
+      btn.setAttribute('role', 'listitem');
+      btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+      btn.innerHTML =
+        `<span class="drilldown__name">${escapeHTML(cat)}</span>` +
+        `<span class="drilldown__bar"><span class="drilldown__bar-fill" style="width:${fillPct.toFixed(2)}%"></span></span>` +
+        `<span class="drilldown__amt">${fmtIDR(amt)}</span>` +
+        `<span class="drilldown__pct">${pct.toFixed(1)}%</span>`;
+      btn.addEventListener('click', (ev) => {
+        toggleCategorySelection(cat, ev.shiftKey || ev.metaKey || ev.ctrlKey);
+      });
+      drilldownList.appendChild(btn);
+    }
+    drilldown.hidden = false;
+  }
+
+  function toggleCategorySelection(cat, additive) {
+    const set = state.cats;
+    const isOnlyThis = set.size === 1 && set.has(cat);
+    if (additive) {
+      set.delete('all');
+      if (set.has(cat)) set.delete(cat);
+      else set.add(cat);
+      if (set.size === 0) set.add('all');
+    } else if (isOnlyThis) {
+      set.clear();
+      set.add('all');
+    } else {
+      set.clear();
+      set.add(cat);
+    }
+    syncCheckboxes('#filter-cats', 'cat', set);
+    updateFilterSummary('#filter-cats', set, catLabels);
+    applyFilters();
+  }
+
+  function escapeHTML(s) {
+    return String(s).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[c]));
+  }
+
+  // -------------------------------------------------------------
+  // Breadcrumb — drill-down context above the explorer table.
+  // -------------------------------------------------------------
+  const breadcrumb = $('#tx-breadcrumb');
+  const breadcrumbMonth = $('#tx-breadcrumb-month');
+  const breadcrumbSep = $('#tx-breadcrumb-sep');
+  const breadcrumbCat = $('#tx-breadcrumb-cat');
+  const breadcrumbClear = $('#tx-breadcrumb-clear');
+
+  function renderBreadcrumb() {
+    const monthFilter = chipsActiveValues(state.months);
+    const catFilter = chipsActiveValues(state.cats);
+    const singleMonth = monthFilter && monthFilter.size === 1;
+    if (!singleMonth) {
+      breadcrumb.hidden = true;
+      return;
+    }
+    const ym = [...monthFilter][0];
+    const monthMeta = chartMonths.find(m => m.ym === ym);
+    breadcrumbMonth.textContent = (monthMeta && (monthMeta.label_long || monthMeta.label_short)) || ym;
+
+    if (catFilter && catFilter.size === 1) {
+      const cat = [...catFilter][0];
+      breadcrumbCat.textContent = cat;
+      breadcrumbCat.hidden = false;
+      breadcrumbSep.hidden = false;
+    } else if (catFilter && catFilter.size > 1) {
+      breadcrumbCat.textContent = catFilter.size + ' categories';
+      breadcrumbCat.hidden = false;
+      breadcrumbSep.hidden = false;
+    } else {
+      breadcrumbCat.hidden = true;
+      breadcrumbSep.hidden = true;
+    }
+    breadcrumb.hidden = false;
+  }
+
+  breadcrumbClear.addEventListener('click', () => {
+    state.months.clear(); state.months.add('all');
+    state.cats.clear();   state.cats.add('all');
+    syncCheckboxes('#filter-months', 'month', state.months);
+    syncCheckboxes('#filter-cats',   'cat',   state.cats);
+    updateFilterSummary('#filter-months', state.months, monthLabels);
+    updateFilterSummary('#filter-cats',   state.cats,   catLabels);
+    applyFilters();
+  });
+
+  // -------------------------------------------------------------
+  // Filtering
+  // -------------------------------------------------------------
+  function applyFilters() {
+    const q = state.q.trim().toLowerCase();
+    const monthFilter = chipsActiveValues(state.months);
+    const catFilter = chipsActiveValues(state.cats);
+
+    let visible = 0;
+    let total = 0;
+
+    for (const row of allRows) {
+      let show = true;
+      if (q && !row.dataset.search.includes(q)) show = false;
+      if (show && monthFilter && !monthFilter.has(row.dataset.ym)) show = false;
+      if (show && catFilter && !catFilter.has(row.dataset.category)) show = false;
+
+      row.style.display = show ? '' : 'none';
+      if (show) {
+        visible++;
+        const amt = parseFloat(row.dataset.amount);
+        if (!isNaN(amt) && amt > 0) total += amt;
+      }
+    }
+
+    countEl.textContent = visible;
+    totalEl.textContent = fmtIDR(total);
+    empty.hidden = visible !== 0;
+
+    const isFiltered = q !== '' || monthFilter || catFilter ||
+      state.sort.key !== 'date' || state.sort.dir !== 'asc';
+    resetBtn.hidden = !isFiltered;
+
+    renderTrendChart();
+    renderDrillDown();
+    renderBreadcrumb();
+    syncHash();
+  }
+
+  // -------------------------------------------------------------
+  // Sorting
+  // -------------------------------------------------------------
+  function applySort() {
+    const { key, dir } = state.sort;
+    const mult = dir === 'asc' ? 1 : -1;
+    const getter = {
+      date: r => r.dataset.date,
+      merchant: r => r.dataset.merchant.toLowerCase(),
+      category: r => r.dataset.category.toLowerCase(),
+      amount: r => parseFloat(r.dataset.amount) || 0,
+    }[key];
+
+    const sorted = allRows.slice().sort((a, b) => {
+      const va = getter(a), vb = getter(b);
+      if (va < vb) return -1 * mult;
+      if (va > vb) return  1 * mult;
+      return 0;
+    });
+
+    const frag = document.createDocumentFragment();
+    sorted.forEach(r => frag.appendChild(r));
+    tbody.appendChild(frag);
+
+    // Update header indicators
+    $$('#tx-table thead th[data-sort]').forEach(th => {
+      const isActive = th.dataset.sort === key;
+      th.classList.toggle('is-sorted', isActive);
+      const arrow = th.querySelector('.arrow');
+      if (arrow) arrow.textContent = isActive ? (dir === 'asc' ? '▲' : '▼') : '';
+      if (isActive) th.dataset.dir = dir;
+    });
+  }
+
+  // -------------------------------------------------------------
+  // Filter dropdowns — multi-select via <details> + checkboxes.
+  // "All" is a special option: ticking it clears all others; ticking
+  // any specific option unticks "All". Last specific unticked snaps
+  // back to "All" so the filter is never empty.
+  // -------------------------------------------------------------
+  function buildLabelMap(rootSel, dataAttr) {
+    const m = new Map();
+    $$(`${rootSel} input[type="checkbox"]`).forEach(cb => {
+      const v = cb.dataset[dataAttr];
+      const text = cb.parentElement.querySelector('.filter__opt-text');
+      m.set(v, text ? text.textContent.trim() : v);
+    });
+    return m;
+  }
+
+  function syncCheckboxes(rootSel, dataAttr, stateSet) {
+    $$(`${rootSel} input[type="checkbox"]`).forEach(cb => {
+      cb.checked = stateSet.has(cb.dataset[dataAttr]);
+    });
+  }
+
+  function updateFilterSummary(rootSel, stateSet, labelMap) {
+    const el = $(`${rootSel} [data-summary]`);
+    if (!el) return;
+    if (stateSet.has('all')) { el.textContent = 'All'; return; }
+    if (stateSet.size === 1) {
+      const v = [...stateSet][0];
+      el.textContent = labelMap.get(v) || v;
+      return;
+    }
+    el.textContent = stateSet.size + ' selected';
+  }
+
+  function bindCheckboxGroup(rootSel, dataAttr, stateSet, labelMap) {
+    const root = $(rootSel);
+    if (!root) return;
+    root.addEventListener('change', e => {
+      const cb = e.target;
+      if (cb.tagName !== 'INPUT' || cb.type !== 'checkbox') return;
+      const value = cb.dataset[dataAttr];
+      if (value === 'all') {
+        // Can't deselect "All" directly — re-tick if user tries.
+        if (!cb.checked) { cb.checked = true; return; }
+        stateSet.clear();
+        stateSet.add('all');
+      } else {
+        stateSet.delete('all');
+        if (cb.checked) stateSet.add(value);
+        else stateSet.delete(value);
+        if (stateSet.size === 0) stateSet.add('all');
+      }
+      syncCheckboxes(rootSel, dataAttr, stateSet);
+      updateFilterSummary(rootSel, stateSet, labelMap);
+      applyFilters();
+    });
+  }
+
+  const monthLabels = buildLabelMap('#filter-months', 'month');
+  const catLabels   = buildLabelMap('#filter-cats',   'cat');
+
+  bindCheckboxGroup('#filter-months', 'month', state.months, monthLabels);
+  bindCheckboxGroup('#filter-cats',   'cat',   state.cats,   catLabels);
+
+  // Close any open dropdown when clicking outside it.
+  document.addEventListener('click', e => {
+    $$('details.filter[open]').forEach(d => {
+      if (!d.contains(e.target)) d.removeAttribute('open');
+    });
+  });
+
+  // -------------------------------------------------------------
+  // Search
+  // -------------------------------------------------------------
+  search.addEventListener('input', e => {
+    state.q = e.target.value;
+    applyFilters();
+  });
+
+  // -------------------------------------------------------------
+  // Sort header clicks
+  // -------------------------------------------------------------
+  $$('#tx-table thead th[data-sort]').forEach(th => {
+    th.addEventListener('click', () => {
+      const key = th.dataset.sort;
+      if (state.sort.key === key) {
+        state.sort.dir = state.sort.dir === 'asc' ? 'desc' : 'asc';
+      } else {
+        state.sort.key = key;
+        state.sort.dir = (key === 'amount') ? 'desc' : 'asc';
+      }
+      applySort();
+      applyFilters(); // rebuild count/total + persist hash
+    });
+  });
+
+  // -------------------------------------------------------------
+  // Reset
+  // -------------------------------------------------------------
+  function resetAll() {
+    state.q = '';
+    search.value = '';
+    state.months.clear(); state.months.add('all');
+    state.cats.clear();   state.cats.add('all');
+    state.sort = { key: 'date', dir: 'asc' };
+
+    syncCheckboxes('#filter-months', 'month', state.months);
+    syncCheckboxes('#filter-cats',   'cat',   state.cats);
+    updateFilterSummary('#filter-months', state.months, monthLabels);
+    updateFilterSummary('#filter-cats',   state.cats,   catLabels);
+
+    applySort();
+    applyFilters();
+  }
+  resetBtn.addEventListener('click', resetAll);
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-action="reset"]');
+    if (t) resetAll();
+  });
+
+  // -------------------------------------------------------------
+  // Keyboard shortcuts
+  // -------------------------------------------------------------
+  document.addEventListener('keydown', e => {
+    const tag = (e.target.tagName || '').toLowerCase();
+    const inField = tag === 'input' || tag === 'textarea' || tag === 'select';
+    if (e.key === '/' && !inField) {
+      e.preventDefault();
+      search.focus();
+      search.select();
+    } else if (e.key === 'Escape' && document.activeElement === search) {
+      state.q = '';
+      search.value = '';
+      applyFilters();
+      search.blur();
+    } else if (e.key === 'Escape' && !inField && !breadcrumb.hidden) {
+      // Clear drill-down when not in a field.
+      breadcrumbClear.click();
+    } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !inField) {
+      // Step bar selection. Only acts when exactly one month is selected.
+      const mf = chipsActiveValues(state.months);
+      if (!mf || mf.size !== 1) return;
+      const cur = [...mf][0];
+      const idx = chartMonths.findIndex(m => m.ym === cur);
+      if (idx < 0) return;
+      const next = e.key === 'ArrowLeft' ? idx - 1 : idx + 1;
+      if (next < 0 || next >= chartMonths.length) return;
+      e.preventDefault();
+      toggleMonthSelection(chartMonths[next].ym, false);
+    } else if (e.key.toLowerCase() === 'c' && !inField && !e.metaKey && !e.ctrlKey) {
+      resetAll();
+    }
+  });
+
+  // -------------------------------------------------------------
+  // URL hash sync (shareable filter state)
+  // -------------------------------------------------------------
+  function syncHash() {
+    const params = new URLSearchParams();
+    if (state.q) params.set('q', state.q);
+    const m = chipsActiveValues(state.months);
+    if (m) params.set('m', Array.from(m).join(','));
+    const c = chipsActiveValues(state.cats);
+    if (c) params.set('cat', Array.from(c).join(','));
+    if (state.sort.key !== 'date' || state.sort.dir !== 'asc') {
+      params.set('sort', state.sort.key + ':' + state.sort.dir);
+    }
+    const hash = params.toString();
+    const target = hash ? '#tx?' + hash : '';
+    if (target !== location.hash && (target || location.hash.startsWith('#tx?'))) {
+      history.replaceState(null, '', target || ' ');
+    }
+  }
+
+  function readHash() {
+    const h = location.hash;
+    if (!h.startsWith('#tx?')) return;
+    const params = new URLSearchParams(h.slice(4));
+    if (params.has('q')) { state.q = params.get('q'); search.value = state.q; }
+    const setFromCSV = (key, set) => {
+      if (params.has(key)) {
+        set.clear();
+        params.get(key).split(',').filter(Boolean).forEach(v => set.add(v));
+        if (set.size === 0) set.add('all');
+      }
+    };
+    setFromCSV('m', state.months);
+    setFromCSV('cat', state.cats);
+    if (params.has('sort')) {
+      const [k, d] = params.get('sort').split(':');
+      if (k && d) state.sort = { key: k, dir: d };
+    }
+
+    syncCheckboxes('#filter-months', 'month', state.months);
+    syncCheckboxes('#filter-cats',   'cat',   state.cats);
+    updateFilterSummary('#filter-months', state.months, monthLabels);
+    updateFilterSummary('#filter-cats',   state.cats,   catLabels);
+  }
+
+  // -------------------------------------------------------------
+  // HTMX integration — re-apply filters after row swaps so an edited
+  // category still respects the active filter chips.
+  // -------------------------------------------------------------
+  function refreshRowCache() {
+    const fresh = $$('#tx-body > tr');
+    allRows.length = 0;
+    fresh.forEach(r => allRows.push(r));
+  }
+  document.body.addEventListener('htmx:afterSwap', e => {
+    const t = e.detail && e.detail.target;
+    // Only re-run if the swap touched a transaction row.
+    if (t && (t.tagName === 'TR' || (t.closest && t.closest('#tx-body')))) {
+      refreshRowCache();
+      applyFilters();
+    }
+  });
+
+  // After a manual transaction is added, the new row is appended at the
+  // bottom of #tx-body. Re-cache rows, re-sort into chronological position,
+  // and re-apply filters so the trend chart and counts update.
+  document.addEventListener('manual-tx-added', () => {
+    refreshRowCache();
+    applySort();
+    applyFilters();
+  });
+
+  // -------------------------------------------------------------
+  // Init
+  // -------------------------------------------------------------
+  readHash();
+  applySort();
+  applyFilters();
+})();
+</script>
+
+</body>
+</html>

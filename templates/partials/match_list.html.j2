@@ -1,0 +1,36 @@
+{# Swappable section returned by /ingest/reject-match #}
+{% if proposed_matches %}
+<div class="matches" id="match-list">
+  <h3 class="matches__title">Proposed matches — {{ proposed_matches|length }}</h3>
+  <p class="matches__sub">These CC charges will be replaced by the marketplace orders below. Reject any that look wrong.</p>
+  {% for m in proposed_matches %}
+  <div class="match-card" id="match-{{ loop.index }}">
+    <div class="match-card__cc">
+      <span class="match-card__badge match-card__badge--cc">CC</span>
+      <span class="match-card__desc">{{ m.cc_description[:70] }}</span>
+      <span class="match-card__meta">{{ m.cc_date }} · {{ m.cc_amount | idr }}</span>
+    </div>
+    <div class="match-card__arrow">→</div>
+    <div class="match-card__mkt">
+      <span class="match-card__badge match-card__badge--mkt">Order</span>
+      <span class="match-card__desc">
+        {% if m.marketplace_items %}
+          {{ m.marketplace_items[0].description[:50] }}{% if m.marketplace_items|length > 1 %} +{{ m.marketplace_items|length - 1 }} more{% endif %}
+        {% else %}
+          Order {{ m.marketplace_order_id }}
+        {% endif %}
+      </span>
+      <span class="match-card__meta">{{ m.marketplace_amount | idr }}{% if m.amount_delta > 0 %} · Δ{{ m.amount_delta | idr }}{% endif %} · {{ m.day_delta }}d apart</span>
+    </div>
+    <form class="match-card__actions"
+          hx-post="/ingest/reject-match"
+          hx-target="#match-list"
+          hx-swap="outerHTML">
+      <input type="hidden" name="cc_tx_id" value="{{ m.cc_tx_id }}">
+      <input type="hidden" name="order_id" value="{{ m.marketplace_order_id }}">
+      <button type="submit" class="btn-reject">Keep CC instead</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

@@ -1,0 +1,57 @@
+{# Single transaction row. Used both inline by report.html.j2 and as the HTMX
+   swap target for inline category edits. The `editing` flag toggles the
+   category cell between read-only and a <select>. #}
+<tr data-date="{{ tx.date }}"
+    data-ym="{{ tx.ym }}"
+    data-merchant="{{ tx.merchant_norm }}"
+    data-category="{{ tx.category }}"
+    data-amount="{{ tx.amount_idr }}"
+    data-source="{{ tx.source }}"
+    data-search="{{ tx.search_blob }}"
+    {% if tx.source == "manual" %}class="tx__row--manual"{% endif %}>
+  <td class="tx__date">{{ tx.date }}</td>
+  <td class="tx__merchant">{{ tx.description }}{% if tx.source == "manual" %}<span class="tx__src-badge" title="Manually entered">manual</span>{% endif %}</td>
+
+  {% if editing %}
+  <td class="tx__cat tx__cat--editing">
+    <form hx-post="/tx/{{ tx.id }}/category"
+          hx-target="closest tr"
+          hx-swap="outerHTML"
+          hx-trigger="change from:select"
+          style="display:contents">
+      <select name="category" autofocus
+              hx-on:change="this.dataset.submitted=1"
+              hx-on:blur="if(!this.dataset.submitted){htmx.ajax('GET','/tx/{{ tx.id }}/view',{target:this.closest('tr'),swap:'outerHTML'})}">
+        {% for c in categories %}
+        <option value="{{ c }}" {% if c == tx.category %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </td>
+  {% else %}
+  <td class="tx__cat"
+      hx-get="/tx/{{ tx.id }}/category-edit"
+      hx-target="closest tr"
+      hx-swap="outerHTML"
+      hx-trigger="click"
+      title="Click to change category"
+      role="button"
+      tabindex="0">
+    {{ tx.category }}{% if tx.category_source == "manual" %}<span class="tx__cat-dot" title="Manual override"></span>{% endif %}
+  </td>
+  {% endif %}
+
+  <td class="tx__amt {% if tx.amount_idr >= 0 %}spend{% else %}refund{% endif %}">
+    {% if tx.amount_idr < 0 %}−{% endif %}{{ tx.amount_idr | abs | idr }}
+    {% if tx.source == "manual" %}
+    <button type="button"
+            class="tx__delete"
+            title="Delete this manual entry"
+            hx-delete="/transactions/{{ tx.id }}"
+            hx-target="closest tr"
+            hx-swap="outerHTML"
+            hx-confirm="Delete this manual transaction?">✕</button>
+    {% endif %}
+  </td>
+</tr>
+{% if suggestion %}{% include "partials/rule_suggestion.html.j2" %}{% endif %}

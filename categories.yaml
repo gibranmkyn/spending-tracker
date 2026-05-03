@@ -1,0 +1,194 @@
+# Category rules. First match wins. Patterns are case-insensitive regex.
+# Categories below match the user's chosen taxonomy. Edit freely and rerun.
+#
+# Special non-spending buckets start with `_` and are excluded from spending
+# reports (kept in raw transactions.csv for audit only):
+#   _payment   bill payment to the card itself (PAYMENT-THANK YOU)
+#   _fee       bank fees / stamp duty (kept separate so they don't pollute trends)
+
+rules:
+  # --- non-spending (excluded from reports) ----------------------------------
+  - {pattern: 'PAYMENT-THANK YOU|^PAYMENT_KKCB',         category: '_payment'}
+  - {pattern: '^Kafalah',                                  category: '_fee'}
+  - {pattern: '^Cashback Platinum',                      category: '_rebate'}
+
+  # --- 🏠 house (rent, utilities, household services, township fees) ---------
+  - {pattern: 'MYREPUBLIC|INDIHOME|FIRSTMEDIA|BIZNET|MNC PLAY|XL HOME', category: '🏠 house'}
+  - {pattern: 'PLN|PDAM|TOKOPEDIA.*LISTRIK',             category: '🏠 house'}
+  - {pattern: 'BSD CITY \d',                             category: '🏠 house'}
+  - {pattern: 'IKEA|INFORMA|ACE HARDWARE|RUPARUPA',      category: '🏠 house'}
+
+  # --- 🍼 baby (kids' gear, toys, clothing, baby food/vitamins) --------------
+  # Placed BEFORE clothes/groceries/marketplace catch-alls so baby items win.
+  - {pattern: 'GOL BABY|GENTLY BABY|FANY BABY|BABY WISE|MOMAXEL|CHRIS OLINS|PAULETTE KIDS|MAX FASHION KIDS|MIKI HOUSE|MOTHERCARE|SONO BEBE|UNIQLO.*KIDS|UNIQLO.*BABY|ADIDAS.*ANAK|ANAK BBW|ONE SET ADIDAS ANAK', category: '🍼 baby'}
+  - {pattern: 'OMOCHA|NANARE|TOY KINGDOM|TOYS R US|HAMLEYS|MAINAN ANAK|BUSY BOARD|MONTESSORI|PUZZLE KNOP', category: '🍼 baby'}
+  - {pattern: 'BLACKMORES PREGNANCY|PROLACTA|MAMARIN|BREAST.*PUMP|MPASI|S-?(?:25|26)\b|BEBELOVE|MORINAGA', category: '🍼 baby'}
+  - {pattern: 'STROLLER|POPOK|DIAPERS|MAMYPOKO|HUGGIES|MERRIES|GOO\.N|PAMPERS|SAFETY GATE', category: '🍼 baby'}
+  - {pattern: 'BABY SHOP|\bBAYI\b|\bANAK\b',             category: '🍼 baby'}
+
+  # --- 🛒 groceries ----------------------------------------------------------
+  - {pattern: 'SEGARI|ASTRO|HAPPYFRESH|SAYURBOX|TANIHUB',category: '🛒 groceries'}
+  - {pattern: 'AEON STORE|AEON BSD|HYPERMART|GIANT|SUPERINDO|RANCH MARKET|GRAND ?LUCKY|GRANDLUCKY|FARMERS MARKET|TOTAL BUAH|TOKO BUAH', category: '🛒 groceries'}
+  - {pattern: 'INDOMARET|ALFAMART|ALFAMIDI|LAWSON|FAMILY MART|CIRCLE K', category: '🛒 groceries'}
+  - {pattern: 'KEMBAR MUTIARA',                              category: '🛒 groceries'}
+  - {pattern: 'VITAMIN|SUPLEMEN|SUPPLEMENT|BLACKMORES|NATURE.*PLUS|HERBALIFE|WELLNESS', category: '🛒 groceries'}
+
+  # --- 🛵 transport (ride-hail, public transport, parking, tolls) ------------
+  - {pattern: 'GOJEK RECURRING',                         category: '🥢 eat out'}
+  - {pattern: 'GOJEK|GOPAY.*RIDE|GO-RIDE|GO-CAR',        category: '🛵 transport'}
+  - {pattern: 'MIDTRANS\*MRT|^MRT |^KRL |LRT|RAILINK|TRANSJAKARTA|DAMRI', category: '🛵 transport'}
+  - {pattern: 'BLUEBIRD|BLUE BIRD|MY BLUEBIRD',          category: '🛵 transport'}
+  - {pattern: 'JASA MARGA|JALAN TOL|E-TOLL|FLAZZ TOL',   category: '🛵 transport'}
+  - {pattern: 'PARKIR|SECURE PARKING|CENTREPARK',        category: '🛵 transport'}
+  - {pattern: 'SPBU|SHELL|PERTAMINA|VIVO|BP-CIATER|BP CIATER', category: '🛵 transport'}
+  - {pattern: 'DRIVE IN ARARA',                              category: '🛵 transport'}
+
+  # --- 📚 education ----------------------------------------------------------
+  - {pattern: 'COURSERA|UDEMY|SKILLSHARE|MASTERCLASS|DUOLINGO|BABBEL|EDX|TRYEXPONENT|EXPONENT MEMBER|NOAM INSTITUTE', category: '📚 education'}
+  - {pattern: 'GRAMEDIA|PERIPLUS|KINOKUNIYA|BOOKDEPOSITORY|AMAZON.*KINDLE', category: '📚 education'}
+  - {pattern: 'SEKOLAH|UNIVERSITAS|RUANG GURU|ZENIUS|QUIPPER|FSEC ARARASA', category: '📚 education'}
+
+  # --- 🩺 health (clinics, hospitals, pharmacies, telemedicine) --------------
+  - {pattern: 'RUMAH SAKIT|RSPI|RS [A-Z]|HOSPITAL|KLINIK|CLINIC', category: '🩺 health'}
+  - {pattern: 'KIMIA FARMA|GUARDIAN|CENTURY|WATSONS|APOTEK|PHARMACY', category: '🩺 health'}
+  - {pattern: 'HALODOC|ALODOKTER|GOOD DOCTOR|PRODIA|DOKU\*U BY PRODIA', category: '🩺 health'}
+
+  # --- ✨ prsnl care (salon, barber, laundry, cosmetics) ---------------------
+  - {pattern: 'SALON SNEAKERS',                              category: '👕 clothes'}
+  - {pattern: 'SALON|BARBER|CAPTAIN BARBER|HAIRCUT|MOSTACHOS|POMADEKU|CANNELLE', category: '✨ prsnl care'}
+  - {pattern: 'DRYCLEAN',                                  category: '✨ prsnl care'}
+  - {pattern: 'SOCIOLLA|SEPHORA|THE BODY SHOP|INNISFREE|MUJI|MAYBELLINE', category: '✨ prsnl care'}
+
+  # --- 🏋️ fitness -----------------------------------------------------------
+  - {pattern: "CELEBRITY FITNESS|GOLD'?S GYM|FITNESS FIRST|EVOLUTION|ANYTIME FITNESS|STRENGTHBAE|\bGYM\b", category: '🏋️ fitness'}
+  - {pattern: 'STRAVA|FITBIT|GARMIN|MYFITNESSPAL|YOGA|PILATES|CROSSFIT', category: '🏋️ fitness'}
+  - {pattern: 'OPTIMUM NUTRITION',                          category: '🏋️ fitness'}
+
+  # --- 🚘 vehicle (fuel, service, parts) -------------------------------------
+  - {pattern: 'CITY HB',                                    category: '🚘 vehicle'}
+  - {pattern: 'AUTO ?2000|TOYOTA|HONDA|AHASS|BENGKEL|TUNE UP', category: '🚘 vehicle'}
+  - {pattern: 'PLAT NOMOR|PELAT NOMOR|SAMSAT|BBNKB|STNK',   category: '🚘 vehicle'}
+
+  # --- 💻 digital (apps, SaaS, mobile data, cloud, gadgets) ------------------
+  - {pattern: 'APPLE\.COM/BILL|GOOGLE ONE|GOOGLE STORAGE|GOOGLE\*GSUITE|ICLOUD', category: '💻 digital'}
+  - {pattern: 'MICROSOFT|OFFICE 365|GITHUB|NOTION|FIGMA|ADOBE|CANVA|ZOOM|DROPBOX|1PASSWORD', category: '💻 digital'}
+  - {pattern: 'OPENAI|ANTHROPIC|CLAUDE\.AI|CURSOR|CHATGPT|CHATPRD',category: '💻 digital'}
+  - {pattern: 'MYTELKOMSEL|TELKOMSEL|XL AXIATA|INDOSAT|SMARTFREN|TRI\b|BYU', category: '💻 digital'}
+  - {pattern: 'IBOX|DIGIMAP|ERAFONE|TOKO GADGET|DR GADGET', category: '💻 digital'}
+  - {pattern: 'BEA METERAI|MATERAI|E-STATEMENT FEE|HANDLING CHARGES|ADMINISTRATION FEE', category: '💻 digital'}
+
+  # --- 👕 clothes ------------------------------------------------------------
+  - {pattern: 'UNIQLO|H&M|ZARA|MUJI APPAREL|MARKS *(?:&| AND) *SPENCER|UNDER ARMOUR|NIKE|ADIDAS|PUMA|NEW BALANCE|ASICS|ON RUNNING|VANS|CONVERSE|DECATHLON', category: '👕 clothes'}
+  - {pattern: 'BERSHKA|PULL ?& ?BEAR|MASSIMO|STRADIVARIUS|COTTON ON', category: '👕 clothes'}
+  - {pattern: 'SONO BEBE|MOTHERCARE|MIKI HOUSE|BABY SHOP', category: '👕 clothes'}
+  - {pattern: 'LAUNDRY|KIREI WASH',                       category: '👕 clothes'}
+
+  # --- 🥢 eat out (restaurants, cafes, food delivery, QRIS food merchants) ---
+  - {pattern: '^9441 (KRAPOW|RAMEN|MCDONALD|KFC|BURGER|PIZZA|DOMINO|STARBUCKS|JCO|DUNKIN|CHATIME|KOI|JANJI JIWA|ESTEH|FORE|KOPI|BAKSO|BUBUR|AYAM|NASI|WARUNG|CAFE|RESTO|RESTAURANT|GADO|MIE|SOTO|SATE|BAKMI|MARTABAK|DIMSUM|HAKA|SEAFOO|SEAFOOD|STREETWISE|GEPUK|CHICKEN|FRIED|UBI|TOKO BUAH|BAPPS|AIR CAFE|QIOS|MATCHABAR|HAUS|LEMONILO|SERIBU RASA|STREET BURGER|BAKMI ASUI|PARI 28|NKSD|RASA TAMBAHH|CAPTAIN|CHATIME)', category: '🥢 eat out'}
+  - {pattern: 'GRAB|GRABFOOD|GO-FOOD|GOFOOD|SHOPEEFOOD|SHOPEE FOOD|GOJEK RECURRING', category: '🥢 eat out'}
+  - {pattern: 'KIMUKATSU|KONGMI|HAKA DIMSUM|RAMEN SEIROCK|013-VIVO CIATE', category: '🥢 eat out'}
+  - {pattern: 'DOMINOS?|PIZZA HUT|MAISON PIERRE|MONSIEUR SPOON|BEAR ?(?:&| AND) ?BUTTER|ACAII TEA|SOTO OSENG|BOULANGE|BAKERY', category: '🥢 eat out'}
+  - {pattern: 'STARBUCKS|MAXX ?COFFEE|FORE COFFEE|JANJI JIWA|TOMORO|KOPI KENANGAN|SUSHI TEI|MIDTRANS-KFC|MIDTRANS-MCDONALD', category: '🥢 eat out'}
+  # Catch-all for QRIS lines that look like food (ends with QRD/QRS code)
+  - {pattern: '^9441 .+ OM On Us QR[DS]\b',              category: '🥢 eat out'}
+
+  # --- 🎗️ gift -------------------------------------------------------------
+  - {pattern: 'GIFT|HADIAH|FRESHFLOWER|FLORIST',         category: '🎗️ gift'}
+
+  # --- 🤲 charity (donations, zakat, infaq, foundations) --------------------
+  - {pattern: 'YYS KMN',                                 category: '🤲 charity'}
+
+  # --- 🎮 entrtmnt (streaming, games, cinema, events, photography) -----------
+  - {pattern: 'NETFLIX|YOUTUBEPREMIUM|YOUTUBE PREMIUM|SPOTIFY|DISNEY|HBO|VIU|VIDIO|WETV|IQIYI|PRIME VIDEO', category: '🎮 entrtmnt'}
+  - {pattern: 'STEAM|EPIC GAMES|PLAYSTATION|XBOX|NINTENDO|MOBILE LEGENDS|GENSHIN|RIOT|GARENA', category: '🎮 entrtmnt'}
+  - {pattern: 'CGV|XXI|CINEMA ?XXI|CINEPOLIS|TIX\.ID|GOTIX|TIKETCOM|LOKET',category: '🎮 entrtmnt'}
+  - {pattern: 'LYFE FOTO|FOTOBOX|PHOTOBOOTH',            category: '🏝️ travel'}
+
+  # --- 🏝️ travel (hotels, flights, attractions) ----------------------------
+  - {pattern: 'NOVUS HOTEL|HOTEL|RESORT|VILLA|AIRBNB|TRAVELOKA|TIKET\.COM|TIKETCOM\b|AGODA|BOOKING\.COM|TRIP\.COM', category: '🏝️ travel'}
+  - {pattern: 'GARUDA|LION AIR|AIR ASIA|CITILINK|BATIK AIR|SRIWIJAYA|SCOOT|JETSTAR|EMIRATES|SINGAPORE AIRLINES|CATHAY', category: '🏝️ travel'}
+  - {pattern: 'KERETA GANTUNG|TAMAN|DUFAN|ANCOL|TRANS STUDIO|JATIM PARK|KEBUN BINATANG|REST PANDA', category: '🏝️ travel'}
+  - {pattern: 'KAI ACCESS|KERETA API|ARGO|BLUE ?BIRD AIRPORT', category: '🏝️ travel'}
+
+  # ---------------------------------------------------------------------------
+  # Shopee / Tokopedia line-item rules — matched against item descriptions.
+  # These run BEFORE the marketplace catch-all so line-item detail wins.
+  # Pattern matches anywhere in "SHOPEE {shop} — {item_name}".
+  # ---------------------------------------------------------------------------
+
+  # 🍼 baby — line-item (supplements catch-all above; add shop-specific here)
+  - {pattern: 'GENTLY BABY|SUNSCREEN.*BAYI|SUNSCREEN.*ANAK|BABY.*SUNSCREEN|BABY.*SPF|SPF.*BAYI', category: '🍼 baby'}
+  - {pattern: 'PROLACTA|FOLAMIL|PRENAGEN|LACTAMOM|APPETON.*(?:BABY|ANAK)', category: '🍼 baby'}
+  - {pattern: 'SWEETY|MAMY.*POKO|PAMPERS|DRYPANTZ|PANTS.*POPOK', category: '🍼 baby'}
+  - {pattern: 'BABY WIPES|TISU BASAH BAYI|MITU BABY|WIPES.*BAYI|SALIVA WIPES', category: '🍼 baby'}
+  - {pattern: 'MPASI|BUBUR BAYI|FROZEN.*BAYI|BABY FOOD|BUBUR.*INSTAN.*BAYI|BERAS.*BAYI|GREENFIELDS', category: '🍼 baby'}
+  - {pattern: 'TRANSPULMIN|VICKS BABY|BABY BALM|MINYAK TELON|TELON OIL|BABY OIL|BALSEM BAYI', category: '🍼 baby'}
+  - {pattern: 'BANTAL.*BAYI|GULING.*BAYI|KASUR.*BAYI|SELIMUT.*BAYI|BEDONG|SWADDLE', category: '🍼 baby'}
+  - {pattern: 'KOTAK MAKAN.*ANAK|LUNCH BOX.*ANAK|BOTOL.*MINUM.*ANAK|SIPPY CUP|SENDOK.*BAYI', category: '🍼 baby'}
+  - {pattern: 'HEGEN\b',                                     category: '🍼 baby'}
+  - {pattern: 'BUSY BOARD|PUZZLE.*ANAK|MAINAN.*MOTORIK|TUNNEL.*ANAK|TUNNEL PORTABLE|TEROWONGAN.*ANAK', category: '🍼 baby'}
+
+  # ✨ prsnl care — line-item (personal care products by ingredient/type)
+  - {pattern: 'FACE WASH|FACIAL WASH|SABUN CUCI MUKA|SABUN WAJAH|PEMBERSIH WAJAH|CLEANSER', category: '✨ prsnl care'}
+  - {pattern: 'BODY WASH|SABUN MANDI CAIR|SHOWER GEL|BATH GEL', category: '✨ prsnl care'}
+  - {pattern: 'BEARD OIL|BEARD BALM|WAX JENGGOT|POMADE\b|HAIR POWDER|HAIR WAX|HAIR GEL', category: '✨ prsnl care'}
+  - {pattern: 'ANTIPERSPIRANT|DEODORAN|DEODORANT|ROLL ON\b|PARFUM\b|PERFUME\b|BODY MIST', category: '✨ prsnl care'}
+  - {pattern: 'SUNSCREEN|SUN SCREEN|SPF \d{2}|UV PROTECTION', category: '✨ prsnl care'}
+  - {pattern: 'SERUM\b|TONER\b|MOISTURIZER|PELEMBAB|MICELLAR|FACIAL MIST|ESSENCE\b', category: '✨ prsnl care'}
+  - {pattern: 'SHAMPOO|SHAMPO|KONDISIONER|CONDITIONER|HAIR MASK|HAIR SERUM|HAIR TREATMENT', category: '✨ prsnl care'}
+  - {pattern: 'BODY LOTION|HAND CREAM|LIP BALM|SUNBLOCK|LOTION\b', category: '✨ prsnl care'}
+
+  # 🏠 house — line-item (household consumables and furnishings)
+  - {pattern: 'TISSUE KILOAN|TISU.*1\s*KG|TISSUE PULP|FACIAL TISSUE|TISU TULIP|TISU GULUNG', category: '🏠 house'}
+  - {pattern: 'TRASH BAG|KANTONG SAMPAH|PLASTIK SAMPAH|KARUNG SAMPAH', category: '🏠 house'}
+  - {pattern: 'TV STAND|TV MOUNT|TV BRACKET|TEMPAT TV|TV BASE', category: '🏠 house'}
+  - {pattern: 'SCREEN CLEANER|CAIRAN PEMBERSIH LAYAR|PEMBERSIH MONITOR', category: '🏠 house'}
+  - {pattern: 'MOP|SAPU|PEL LANTAI|SIKAT WC|TOILET BRUSH|PEMBERSIH TOILET|PEMBERSIH KACA|SABUN CUCI PIRING|DISH SOAP', category: '🏠 house'}
+  - {pattern: 'DETERJEN|DETERGEN|SOFTENER|PEWANGI PAKAIAN|RINSO|ATTACK\b|SURF\b|SO KLIN', category: '🏠 house'}
+  - {pattern: 'DISPENSER SABUN|TEMPAT SABUN|SOAP DISPENSER|RAK DAPUR|RAK KAMAR|STORAGE\b', category: '🏠 house'}
+  - {pattern: 'LAMPU LED|BOHLAM|BATERAI|BATTERY\b|SENTER|EXTENSION CORD|KABEL POWER|ADAPTOR DINDING', category: '🏠 house'}
+
+  # 💻 digital — line-item (cables, cases, gadget accessories)
+  - {pattern: 'KABEL DATA|DATA CABLE|USB.*CABLE|LIGHTNING CABLE|TYPE-C CABLE|TYPE C CABLE|KABEL.*CHARGING', category: '💻 digital'}
+  - {pattern: 'TEMPERED GLASS|ANTI GORES|SCREEN PROTECTOR|PRIVACY GLASS|ANTI SPY', category: '💻 digital'}
+  - {pattern: 'CASING HANDPHONE|HARDCASE.*HP|PHONE CASE|CASE IPHONE|CASE SAMSUNG|SILICONE CASE', category: '💻 digital'}
+  - {pattern: 'POWER BANK|POWERBANK', category: '💻 digital'}
+  - {pattern: 'CHARGER.*ADAPTER|ADAPTOR.*CHARGER|KEPALA CHARGER|GAN CHARGER|USB.*CHARGER', category: '💻 digital'}
+  - {pattern: 'STAND.*LAPTOP|HOLDER.*LAPTOP|LAPTOP STAND|COOLING PAD|LAPTOP COOLING', category: '💻 digital'}
+  - {pattern: 'REMOTE.*TV|REMOTE SMART TV|REMOTE.*LG|REMOTE.*SAMSUNG', category: '💻 digital'}
+  - {pattern: 'EARPHONE|HEADPHONE|TWS\b|EARBUD|BLUETOOTH.*SPEAKER|WIRELESS.*HEADSET', category: '💻 digital'}
+  - {pattern: 'MOUSE\b|KEYBOARD|MOUSEPAD|WEBCAM|USB HUB|USB SPLITTER|HDMI CABLE|HDMI ADAPTER', category: '💻 digital'}
+
+  # 🛒 groceries — line-item (fresh/dry goods by ingredient keywords)
+  - {pattern: '\bBERAS\b|BERAS ORGANIK|BERAS MERAH|BROWN RICE', category: '🛒 groceries'}
+  - {pattern: '\bTEPUNG\b|TEPUNG.*SINGKONG|TEPUNG.*TERIGU|TEPUNG.*TAPIOKA|MOCAF|CASSAVA FLOUR|ALL PURPOSE FLOUR', category: '🛒 groceries'}
+  - {pattern: 'COCONUT SUGAR|GULA KELAPA|GULA AREN|GULA SEMUT|BROWN SUGAR KELAPA', category: '🛒 groceries'}
+  - {pattern: '\bKALDU\b|BROTH\b|STOCK.*CUBE|BOUILLON|KALDU NON MSG', category: '🛒 groceries'}
+  - {pattern: 'MINYAK GORENG|MINYAK KELAPA|COCONUT OIL|OLIVE OIL|\bBUTTER\b|\bMENTEGA\b', category: '🛒 groceries'}
+  - {pattern: '\bGARAM\b|GARAM HIMALAYA|SEA SALT|GARAM BALI|GARAM KUSAMBA', category: '🛒 groceries'}
+  - {pattern: 'KERIPIK\b|KERING TEMPE|ORAK ARIK|LAUK KERING|KERIPIK KENTANG', category: '🛒 groceries'}
+  - {pattern: 'SUSU UHT|SUSU KENTAL|SUSU FORMULA|FULL CREAM MILK|PLANT.*MILK|OAT MILK|ALMOND MILK', category: '🛒 groceries'}
+  - {pattern: '\bNYAMUK\b|OBAT NYAMUK|LOTION NYAMUK|BAYGON|FUMAKILLA|RAID\b',  category: '🛒 groceries'}
+  - {pattern: 'BOTOL MINUM|TUMBLER\b|WATER BOTTLE',           category: '🛒 groceries'}
+
+  # 👕 clothes — line-item (apparel keywords)
+  - {pattern: 'POLO SHIRT|POLO PRIA|POLO WANITA|POLO BAJU', category: '👕 clothes'}
+  - {pattern: 'KEMEJA|ATASAN PRIA|ATASAN WANITA|BLOUSE\b|CARDIGAN\b|JAKET\b', category: '👕 clothes'}
+  - {pattern: '\bDRESS\b|GAMIS|TUNIK|KAFTAN|ABAYA', category: '👕 clothes'}
+  - {pattern: 'CELANA PANJANG|CELANA PENDEK|JEANS\b|JOGGER|LEGGING|TIGHTS', category: '👕 clothes'}
+  - {pattern: '\bHIJAB\b|KERUDUNG|PASHMINA|INNER HIJAB', category: '👕 clothes'}
+  - {pattern: 'JAS HUJAN|PONCHO OUTDOOR|MANTEL.*HUJAN|RAINCOAT', category: '👕 clothes'}
+  - {pattern: '\bSEPATU\b|SANDAL\b|SENDAL\b|\bBOOT\b|SNEAKERS?\b', category: '👕 clothes'}
+
+  # 📚 education — line-item (Islamic books, kitab)
+  - {pattern: '\bKITAB\b|BUKU ISLAM|AL MULAKHAS|SYARAH TAQRIB|TAFSIR|FIQIH|HADITS|HADIST|AQIDAH', category: '📚 education'}
+  - {pattern: 'RAFUL MALAM|RAUDHAH|BULUGHUL|RIYADHUSH|MINHAJ|SHAHIH|SHOHIH', category: '📚 education'}
+
+  # Marketplace catch-alls — fallback for anything not matched above.
+  - {pattern: 'SHOPEE\b|SHOPEE AIRPAY|TOKOPEDIA|LAZADA|BLIBLI|ZALORA', category: '👕 clothes'}
+  - {pattern: 'NEWSLETTER:.*BILLED AS USD',              category: '💻 digital'}
+
+  # GoPay top-ups / generic GoPay payments — could be anything; default eat out
+  # because the user's pattern shows them after meals. Override with a more
+  # specific rule if a different category fits.
+  - {pattern: '^GoPayID',                                category: '🥢 eat out'}

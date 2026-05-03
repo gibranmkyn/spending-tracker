@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Review — Family Financials</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/htmx.org@1.9.12" defer></script>
+  <style>
+    :root {
+      --paper:   #FAF8F4;
+      --surface: #FFFFFF;
+      --ink:     #1A1A1A;
+      --muted:   #6B6862;
+      --rule:    #E8E2D6;
+      --spend:   #B23A1F;
+      --refund:  #2F6B3F;
+      --ff-display: 'Fraunces', ui-serif, Georgia, serif;
+      --ff-body:    'Inter Tight', ui-sans-serif, system-ui, sans-serif;
+      --ff-mono:    'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 15px; }
+    body {
+      font-family: var(--ff-body);
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100dvh;
+      padding: 32px 24px 96px;
+    }
+    a { color: inherit; }
+    .page { max-width: 760px; margin: 0 auto; }
+    .page__back {
+      display: inline-block;
+      font-size: 0.8125rem;
+      color: var(--muted);
+      text-decoration: none;
+      margin-bottom: 32px;
+      letter-spacing: 0.04em;
+    }
+    .page__back:hover { color: var(--ink); }
+    h1 {
+      font-family: var(--ff-display);
+      font-size: 2rem;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+    .page__subtitle {
+      font-size: 0.875rem;
+      color: var(--muted);
+      margin-bottom: 48px;
+    }
+
+    .section__title {
+      font-family: var(--ff-display);
+      font-size: 1.25rem;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+    .section__sub { font-size: 0.8125rem; color: var(--muted); margin-bottom: 20px; }
+
+    .empty {
+      border: 1px solid var(--rule);
+      background: var(--surface);
+      padding: 24px 20px;
+      font-size: 0.9375rem;
+      color: var(--muted);
+    }
+
+    .unmatched-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 16px;
+      border: 1px solid var(--rule);
+      border-top: none;
+      background: var(--surface);
+      padding: 12px 16px;
+    }
+    .unmatched-row:first-child { border-top: 1px solid var(--rule); }
+    .unmatched-row__info { display: flex; flex-direction: column; gap: 2px; }
+    .unmatched-row__desc { font-size: 0.9375rem; }
+    .unmatched-row__meta {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-family: var(--ff-mono);
+    }
+    .unmatched-row__amount {
+      font-family: var(--ff-mono);
+      font-size: 0.9375rem;
+      color: var(--spend);
+      white-space: nowrap;
+    }
+    .btn-standalone {
+      font-family: var(--ff-body);
+      font-size: 0.8125rem;
+      color: var(--muted);
+      background: none;
+      border: 1px solid var(--rule);
+      padding: 6px 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-standalone:hover { border-color: var(--ink); color: var(--ink); }
+  </style>
+</head>
+<body>
+<div class="page">
+  <a class="page__back" href="/">← Back to report</a>
+  <h1>Review</h1>
+  <p class="page__subtitle">CC charges that look like marketplace purchases but have no matching order on file.</p>
+
+  <section>
+    <h2 class="section__title">Unmatched marketplace charges</h2>
+    <p class="section__sub">
+      These rows contain Shopee / Tokopedia / Midtrans in the description but were never replaced by a marketplace order.
+      Dismiss once you've confirmed they're not in your order exports (COD, gift card, etc.).
+    </p>
+
+    {% if rows %}
+    <div id="unmatched-list">
+      {% for r in rows %}
+      <div class="unmatched-row" id="umrow-{{ r.id }}"
+           hx-target="this"
+           hx-swap="outerHTML">
+        <div class="unmatched-row__info">
+          <span class="unmatched-row__desc">{{ r.description[:80] }}</span>
+          <span class="unmatched-row__meta">{{ r.date[:10] }} · {{ r.source | upper }} · {{ r.category }}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <span class="unmatched-row__amount">{{ r.amount_idr | idr }}</span>
+          <button class="btn-standalone"
+                  hx-post="/review/standalone/{{ r.id }}"
+                  hx-target="#umrow-{{ r.id }}"
+                  hx-swap="outerHTML">
+            Dismiss
+          </button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty">No unmatched marketplace charges — you're clean.</div>
+    {% endif %}
+  </section>
+</div>
+</body>
+</html>

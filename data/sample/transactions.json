@@ -1,0 +1,457 @@
+[
+  {
+    "date": "2026-03-02",
+    "description": "INDOMARET BSD GREEN OFC TANGERANG ID",
+    "amount_idr": 87500,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-02",
+    "description": "GOJEK MERCHANT TANGERANG ID",
+    "amount_idr": 42000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-03",
+    "description": "STARBUCKS COFFEE BSD JUNCTION TANGERANG ID",
+    "amount_idr": 68000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-04",
+    "description": "MYREPUBLIC INTERNET MARCH BILLING JAKARTA ID",
+    "amount_idr": 425000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-04",
+    "description": "PLN POSTPAID FEB BILLING JAKARTA ID",
+    "amount_idr": 612000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-05",
+    "description": "ALFAMART SERPONG TANGERANG ID",
+    "amount_idr": 45200,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-06",
+    "description": "GOJEK GORIDE TANGERANG ID",
+    "amount_idr": 28000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-07",
+    "description": "KFC AEON BSD CITY TANGERANG ID",
+    "amount_idr": 156000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-08",
+    "description": "RANCH MARKET BSD CITY TANGERANG ID",
+    "amount_idr": 487000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-09",
+    "description": "SPOTIFY PREMIUM FAMILY",
+    "amount_idr": 109900,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-10",
+    "description": "GRAB GRABCAR JAKARTA ID",
+    "amount_idr": 76000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-11",
+    "description": "MCDONALDS DRIVE THRU SERPONG ID",
+    "amount_idr": 89500,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-12",
+    "description": "WARUNG MAKAN BU TINI TANGERANG",
+    "amount_idr": 65000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-13",
+    "description": "UNIQLO SUMMARECON MALL JAKARTA ID",
+    "amount_idr": 599000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-14",
+    "description": "MIDTRANS*MRT JAKARTA TOPUP ID",
+    "amount_idr": 100000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-15",
+    "description": "INDOMARET PURI INDAH JAKARTA ID",
+    "amount_idr": 132300,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-15",
+    "description": "BENGKEL MOTOR JAYA SERPONG",
+    "amount_idr": 285000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-16",
+    "description": "NETFLIX.COM 866-579-7172 ID",
+    "amount_idr": 169000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-17",
+    "description": "GOJEK GOFOOD BSD ID",
+    "amount_idr": 98500,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-18",
+    "description": "SHOPEE PAY BSD CITY ID",
+    "amount_idr": 245000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-19",
+    "description": "APOTEK K24 BSD ID",
+    "amount_idr": 178000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-20",
+    "description": "TUKANG CUKUR AMAR JAKARTA",
+    "amount_idr": 50000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-21",
+    "description": "PAYMENT-THANK YOU MARCH BILLING",
+    "amount_idr": -3200000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-22",
+    "description": "STARBUCKS RESERVE PIK JAKARTA ID",
+    "amount_idr": 92000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-23",
+    "description": "ALFAMART BSD CITY ID",
+    "amount_idr": 67800,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-25",
+    "description": "GRAB GRABFOOD TANGERANG ID",
+    "amount_idr": 134000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-26",
+    "description": "TOKOPEDIA HOMETOWN ITEM ID",
+    "amount_idr": 380000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-27",
+    "description": "HYPERMART BSD CITY ID",
+    "amount_idr": 723500,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-28",
+    "description": "GOJEK GOCAR JAKARTA ID",
+    "amount_idr": 54000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-29",
+    "description": "POPEYES LOUISIANA KITCHEN BSD ID",
+    "amount_idr": 112000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-03-30",
+    "description": "LAUNDRY KILAT 24 SERPONG",
+    "amount_idr": 45000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-01",
+    "description": "MYREPUBLIC INTERNET APRIL BILLING JAKARTA ID",
+    "amount_idr": 425000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-02",
+    "description": "INDOMARET BSD GREEN OFC TANGERANG ID",
+    "amount_idr": 91200,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-03",
+    "description": "PLN POSTPAID MARCH BILLING JAKARTA ID",
+    "amount_idr": 587000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-04",
+    "description": "STARBUCKS COFFEE BSD JUNCTION TANGERANG ID",
+    "amount_idr": 72000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-05",
+    "description": "GOJEK GORIDE TANGERANG ID",
+    "amount_idr": 31000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-06",
+    "description": "ALFAMIDI SERPONG ID",
+    "amount_idr": 89000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-07",
+    "description": "ZARA SUMMARECON MALL JAKARTA",
+    "amount_idr": 1259000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-08",
+    "description": "PIZZA HUT DELIVERY BSD ID",
+    "amount_idr": 178500,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-09",
+    "description": "SPOTIFY PREMIUM FAMILY",
+    "amount_idr": 109900,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-10",
+    "description": "GRAMEDIA BSD JUNCTION ID",
+    "amount_idr": 245000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-11",
+    "description": "WARUNG SATE H. JAMIL JAKARTA",
+    "amount_idr": 88000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-12",
+    "description": "GOJEK GOFOOD BSD ID",
+    "amount_idr": 75000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-13",
+    "description": "RANCH MARKET BSD CITY TANGERANG ID",
+    "amount_idr": 521000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-14",
+    "description": "SHELL GAS STATION BSD ID",
+    "amount_idr": 250000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-15",
+    "description": "APOTEK GUARDIAN BSD ID",
+    "amount_idr": 134500,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-16",
+    "description": "MIDTRANS*MRT JAKARTA TOPUP ID",
+    "amount_idr": 100000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-17",
+    "description": "TOKOPEDIA*PULSA TELKOMSEL ID",
+    "amount_idr": 100000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-18",
+    "description": "MCDONALDS BSD JUNCTION ID",
+    "amount_idr": 95000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-19",
+    "description": "BUDI'S BARBERSHOP TANGERANG",
+    "amount_idr": 90000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-20",
+    "description": "INDOMARET PURI INDAH JAKARTA ID",
+    "amount_idr": 145000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-21",
+    "description": "GOJEK GORIDE TANGERANG ID",
+    "amount_idr": 22000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-22",
+    "description": "PAYMENT-THANK YOU APRIL BILLING",
+    "amount_idr": -2850000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-23",
+    "description": "UNIQLO SUMMARECON MALL JAKARTA ID",
+    "amount_idr": 459000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-25",
+    "description": "GRAB GRABCAR JAKARTA ID",
+    "amount_idr": 82000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-26",
+    "description": "GERAI MICHAEL OPTICAL JAKARTA",
+    "amount_idr": 1850000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-27",
+    "description": "STARBUCKS COFFEE BSD JUNCTION TANGERANG ID",
+    "amount_idr": 75000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-28",
+    "description": "ALFAMART BSD CITY ID",
+    "amount_idr": 56000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-29",
+    "description": "HYPERMART BSD CITY ID",
+    "amount_idr": 654000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-04-30",
+    "description": "NETFLIX.COM 866-579-7172 ID",
+    "amount_idr": 169000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-05-01",
+    "description": "INDOMARET BSD GREEN OFC TANGERANG ID",
+    "amount_idr": 78900,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-05-01",
+    "description": "PLN POSTPAID APRIL BILLING JAKARTA ID",
+    "amount_idr": 634000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-05-02",
+    "description": "GOJEK GOFOOD BSD ID",
+    "amount_idr": 84500,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-05-02",
+    "description": "STARBUCKS RESERVE PIK JAKARTA ID",
+    "amount_idr": 88000,
+    "source": "sample",
+    "source_file": "sample"
+  },
+  {
+    "date": "2026-05-03",
+    "description": "ALFAMART SERPONG TANGERANG ID",
+    "amount_idr": 41700,
+    "source": "sample",
+    "source_file": "sample"
+  }
+]
